@@ -1,0 +1,62 @@
+{
+  "spells": [
+    {
+      "id": "arcane_bolt",
+      "name": "Arcane Bolt",
+      "desc": "Fires a blazing bolt of focused Aether straight ahead.",
+      "mana_cost": 12,
+      "cooldown": 0.42,
+      "min_damage": 12,
+      "max_damage": 18,
+      "speed": 22.0,
+      "phys_factor": 0.0,
+      "magic_factor": 1.0,
+      "color": "#4fc3f7",
+      "max_rank": 3
+    },
+    {
+      "id": "cinder_bomb",
+      "name": "Cinder Bomb",
+      "desc": "Lobs an unstable sphere that blasts enemies and cracked walls.",
+      "mana_cost": 22,
+      "cooldown": 0.9,
+      "min_damage": 24,
+      "max_damage": 34,
+      "speed": 11.5,
+      "blast_radius": 3.4,
+      "phys_factor": 1.0,
+      "magic_factor": 0.4,
+      "color": "#ff8a65",
+      "max_rank": 3
+    },
+    {
+      "id": "zephyr_grasp",
+      "name": "Zephyr Grasp",
+      "desc": "Tethers enemies or grapple anchors, pulling Kael across gaps.",
+      "mana_cost": 20,
+      "cooldown": 0.65,
+      "min_damage": 10,
+      "max_damage": 16,
+      "speed": 28.0,
+      "range": 10.5,
+      "phys_factor": 1.0,
+      "magic_factor": 0.0,
+      "color": "#69f0ae",
+      "max_rank": 3
+    },
+    {
+      "id": "phase_shift",
+      "name": "Phase Shift",
+      "desc": "Steps into the Aether Veil, revealing hidden phase bridges and secrets.",
+      "mana_cost": 26,
+      "cooldown": 0.8,
+      "min_damage": 0,
+      "max_damage": 0,
+      "duration": 9.0,
+      "phys_factor": 0.0,
+      "magic_factor": 0.0,
+      "color": "#b388ff",
+      "max_rank": 3
+    }
+  ]
+}

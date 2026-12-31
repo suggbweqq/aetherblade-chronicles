@@ -1,0 +1,161 @@
+{
+  "weapons": [
+    {
+      "id": "iron_sabre",
+      "name": "Iron Sabre",
+      "desc": "Sturdy Warden blade forged for border patrols.",
+      "min_damage": 6,
+      "max_damage": 10,
+      "reach": 1.65,
+      "width": 0.42,
+      "phys_factor": 1.0,
+      "magic_factor": 0.0,
+      "color": "#cfd8dc",
+      "glow": "#90caf9",
+      "cost": 0,
+      "tier": 1
+    },
+    {
+      "id": "gale_blade",
+      "name": "Gale Blade",
+      "desc": "Swift silver-alloy sword that slices cleanly through air.",
+      "min_damage": 10,
+      "max_damage": 15,
+      "reach": 1.85,
+      "width": 0.48,
+      "phys_factor": 1.0,
+      "magic_factor": 0.15,
+      "color": "#e0f2f1",
+      "glow": "#4dd0e1",
+      "cost": 90,
+      "tier": 2
+    },
+    {
+      "id": "runed_claymore",
+      "name": "Runed Claymore",
+      "desc": "Heavy ruin-carved blade engraved with binding glyphs.",
+      "min_damage": 15,
+      "max_damage": 22,
+      "reach": 2.05,
+      "width": 0.56,
+      "phys_factor": 1.0,
+      "magic_factor": 0.25,
+      "color": "#ffe0b2",
+      "glow": "#ffb74d",
+      "cost": 200,
+      "tier": 3
+    },
+    {
+      "id": "frostfang",
+      "name": "Frostfang",
+      "desc": "Tempered in glacial meltwater; chills armored foes.",
+      "min_damage": 22,
+      "max_damage": 30,
+      "reach": 2.2,
+      "width": 0.62,
+      "phys_factor": 1.0,
+      "magic_factor": 0.55,
+      "color": "#b3e5fc",
+      "glow": "#4fc3f7",
+      "cost": 360,
+      "tier": 4
+    },
+    {
+      "id": "aetherblade",
+      "name": "Aetherblade",
+      "desc": "The reforged Sunspire sword. Strikes both body and spirit.",
+      "min_damage": 30,
+      "max_damage": 42,
+      "reach": 2.45,
+      "width": 0.85,
+      "phys_factor": 1.0,
+      "magic_factor": 1.0,
+      "color": "#ffffff",
+      "glow": "#69f0ae",
+      "cost": 0,
+      "tier": 5
+    }
+  ],
+  "armors": [
+    {
+      "id": "scout_tunic",
+      "name": "Warden Tunic",
+      "desc": "Lightweight cloak offering balanced agility.",
+      "damage_reduction": 0.0,
+      "color": "#2b5876",
+      "trim": "#d4af37",
+      "cost": 0,
+      "tier": 1
+    },
+    {
+      "id": "steel_plate",
+      "name": "Bastion Plate",
+      "desc": "Forged steel chestplate reducing incoming damage by 35%.",
+      "damage_reduction": 0.35,
+      "color": "#546e7a",
+      "trim": "#eceff1",
+      "cost": 160,
+      "tier": 2
+    },
+    {
+      "id": "aether_mail",
+      "name": "Aether Mail",
+      "desc": "Runic weave reducing incoming damage by 60%.",
+      "damage_reduction": 0.6,
+      "color": "#1a237e",
+      "trim": "#69f0ae",
+      "cost": 340,
+      "tier": 3
+    }
+  ],
+  "crests": [
+    {
+      "id": "ember_crest",
+      "name": "Ember Crest",
+      "desc": "Infuses weapon, armor, or spells with burning flame.",
+      "element": "fire",
+      "bonus_damage": 4,
+      "dot_damage": 3,
+      "color": "#ff7043",
+      "cost": 140
+    },
+    {
+      "id": "frost_crest",
+      "name": "Frost Crest",
+      "desc": "Slows struck foes and fortifies elemental resistance.",
+      "element": "ice",
+      "bonus_damage": 3,
+      "slow_factor": 0.55,
+      "color": "#4fc3f7",
+      "cost": 140
+    },
+    {
+      "id": "void_crest",
+      "name": "Void Crest",
+      "desc": "Drains a sliver of vitality on strikes and empowers spells.",
+      "element": "void",
+      "bonus_damage": 5,
+      "lifesteal": 0.12,
+      "color": "#b388ff",
+      "cost": 180
+    }
+  ],
+  "consumables": [
+    {
+      "id": "sun_potion",
+      "name": "Sun Elixir",
+      "desc": "Restores 50% of maximum vitality instantly.",
+      "heal_ratio": 0.5,
+      "cost": 45,
+      "max_stack": 5
+    },
+    {
+      "id": "mana_vial",
+      "name": "Aether Vial",
+      "desc": "Restores 60% of maximum mana instantly.",
+      "mana_ratio": 0.6,
+      "cost": 40,
+      "max_stack": 5
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+.godot/
+build/
+*.import
+*.translation
+*.keystore
+.DS_Store
+__pycache__/
+*.tmp
+*.bak

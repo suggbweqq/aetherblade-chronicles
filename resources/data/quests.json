@@ -1,0 +1,34 @@
+{
+  "quests": [
+    {
+      "id": "q_awakening",
+      "title": "Echoes of the Sunspire",
+      "desc": "Venture into Whispering Caves and claim the Arcane Bolt rune.",
+      "target_zone": "whispering_caves"
+    },
+    {
+      "id": "q_elderroot",
+      "title": "Root of Decay",
+      "desc": "Breach the Sunken Ruins and defeat the Elderroot Colossus.",
+      "target_zone": "sunken_ruins"
+    },
+    {
+      "id": "q_graveyard",
+      "title": "Lanterns of the Fallen",
+      "desc": "Cross Ashen Graveyard and recover the Zephyr Grasp rune.",
+      "target_zone": "ashen_graveyard"
+    },
+    {
+      "id": "q_glacier",
+      "title": "Heart of the Storm",
+      "desc": "Ascend Frostpeak Pass and vanquish the Glacier Warden in Frost Citadel.",
+      "target_zone": "frost_citadel"
+    },
+    {
+      "id": "q_sovereign",
+      "title": "Eclipse Shattered",
+      "desc": "Storm Eclipse Keep and defeat the Eclipse Sovereign in the Aether Sanctum.",
+      "target_zone": "aether_sanctum"
+    }
+  ]
+}

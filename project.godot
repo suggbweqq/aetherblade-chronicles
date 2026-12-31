@@ -1,0 +1,62 @@
+; Engine configuration file.
+; Aetherblade Chronicles — True 2.5D Action-Adventure (Godot 4.8 Stable)
+
+config_version=5
+
+[application]
+
+config/name="Aetherblade Chronicles"
+config/description="Original 2.5D fantasy action-adventure across the shattered realm of Vaeloria."
+config/version="1.0.0"
+run/main_scene="res://scenes/main/main_menu.tscn"
+config/features=PackedStringArray("4.8", "Mobile")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.04, 0.06, 0.11, 1)
+
+[autoload]
+
+GameData="*res://scripts/autoload/game_data.gd"
+GameState="*res://scripts/autoload/game_state.gd"
+SaveManager="*res://scripts/autoload/save_manager.gd"
+AudioManager="*res://scripts/autoload/audio_manager.gd"
+GraphicsManager="*res://scripts/autoload/graphics_manager.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/mode=0
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=0
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+pointing/emulate_mouse_from_touch=true
+
+[layer_names]
+
+3d_physics/layer_1="Ground"
+3d_physics/layer_2="Player"
+3d_physics/layer_3="Enemies"
+3d_physics/layer_4="PlayerHitbox"
+3d_physics/layer_5="EnemyHitbox"
+3d_physics/layer_6="Interactables"
+3d_physics/layer_7="Hazards"
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/max_physics_steps_per_frame=4
+3d/default_gravity=28.0
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+renderer/rendering_method.web="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+textures/default_filters/use_nearest_mipmap_filter=false
+anti_aliasing/quality/msaa_3d=0
+environment/defaults/default_clear_color=Color(0.04, 0.06, 0.11, 1)

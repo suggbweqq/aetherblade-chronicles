@@ -1,0 +1,317 @@
+class_name BossBase
+extends CharacterBody3D
+## Multi-phase boss engine powering all 3 original Wardens of Eclipse.
+
+signal boss_defeated(boss_id: String)
+
+@export var boss_id: String = "elderroot_colossus"
+@export var boss_title: String = "Elderroot Colossus"
+@export var max_hp: float = 220.0
+@export var zone_id: String = "sunken_ruins"
+
+var hp: float = 220.0
+var phase: int = 1
+var facing: float = -1.0
+var active_fight: bool = false
+var is_dead: bool = false
+var shield_active: bool = false
+var vfx: VFXManager = null
+var projectiles_parent: Node3D = null
+var pickups_parent: Node3D = null
+
+var _arena_center: Vector3 = Vector3.ZERO
+var _attack_timer: float = 1.6
+var _shield_respawn_timer: float = 0.0
+var _flash_timer: float = 0.0
+var _anim_time: float = 0.0
+var _is_hovering: bool = false
+var _spin_speed: float = 0.0
+var _dash_timer: float = 0.0
+var _dash_dir: float = -1.0
+
+var _visual_root: Node3D
+var _body_mat: StandardMaterial3D
+var _shield_mesh: MeshInstance3D
+var _hitbox: Hitbox3D
+
+
+func setup(p_id: String, p_arena_center: Vector3) -> void:
+	boss_id = p_id
+	_arena_center = p_arena_center
+	match boss_id:
+		"elderroot_colossus":
+			boss_title = "Elderroot Colossus"
+			max_hp = 210.0; zone_id = "sunken_ruins"; _is_hovering = false
+		"glacier_warden":
+			boss_title = "Glacier Warden"
+			max_hp = 280.0; zone_id = "frost_citadel"; _is_hovering = false
+		"eclipse_sovereign":
+			boss_title = "Eclipse Sovereign"
+			max_hp = 380.0; zone_id = "aether_sanctum"; _is_hovering = true
+	hp = max_hp
+
+
+func _ready() -> void:
+	add_to_group("enemies")
+	add_to_group("bosses")
+	collision_layer = 4
+	collision_mask = 1
+	axis_lock_linear_z = true
+	hp = max_hp
+
+	var col := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.95; cap.height = 2.8
+	col.shape = cap
+	col.position = Vector3(0.0, 1.45, 0.0)
+	add_child(col)
+
+	_build_visuals()
+
+	_hitbox = Hitbox3D.new()
+	_hitbox.is_player_attack = false
+	_hitbox.owner_actor = self
+	_hitbox.min_damage = 16.0 if boss_id == "elderroot_colossus" else (20.0 if boss_id == "glacier_warden" else 24.0)
+	_hitbox.max_damage = _hitbox.min_damage + 5.0
+	_hitbox.position = Vector3(0.0, 1.45, 0.0)
+	_hitbox.set_box_size(Vector3(1.9, 2.6, 2.2))
+	add_child(_hitbox)
+	_hitbox.set_active(true)
+
+
+func _build_visuals() -> void:
+	_visual_root = Node3D.new()
+	add_child(_visual_root)
+	var col := Color(0.28, 0.45, 0.24)
+	var eye_col := Color(1.0, 0.68, 0.18)
+	if boss_id == "glacier_warden":
+		col = Color(0.32, 0.66, 0.88); eye_col = Color(0.75, 0.96, 1.0)
+	elif boss_id == "eclipse_sovereign":
+		col = Color(0.24, 0.14, 0.42); eye_col = Color(0.95, 0.45, 1.0)
+
+	_body_mat = StandardMaterial3D.new()
+	_body_mat.albedo_color = col
+	_body_mat.roughness = 0.42 if boss_id != "elderroot_colossus" else 0.78
+	_body_mat.metallic = 0.35 if boss_id != "elderroot_colossus" else 0.08
+
+	var body := MeshInstance3D.new()
+	var bm := BoxMesh.new(); bm.size = Vector3(1.75, 2.2, 1.2)
+	body.mesh = bm; body.position = Vector3(0, 1.35, 0)
+	body.material_override = _body_mat
+	_visual_root.add_child(body)
+
+	var crown := MeshInstance3D.new()
+	var cm := PrismMesh.new(); cm.size = Vector3(1.5, 0.95, 1.0)
+	crown.mesh = cm; crown.position = Vector3(0, 2.8, 0)
+	crown.material_override = ProceduralTextures.get_emissive_material(eye_col, 1.35)
+	_visual_root.add_child(crown)
+
+	var eye := MeshInstance3D.new()
+	var em := BoxMesh.new(); em.size = Vector3(0.95, 0.24, 1.26)
+	eye.mesh = em; eye.position = Vector3(0.15, 1.95, 0)
+	eye.material_override = ProceduralTextures.get_emissive_material(eye_col, 2.5)
+	_visual_root.add_child(eye)
+
+	# Periodic elemental shield bubble (Glacier Warden & Sovereign)
+	_shield_mesh = MeshInstance3D.new()
+	var sm := SphereMesh.new(); sm.radius = 1.95; sm.height = 3.9
+	_shield_mesh.mesh = sm; _shield_mesh.position = Vector3(0, 1.5, 0)
+	_shield_mesh.material_override = ProceduralTextures.get_emissive_material(eye_col, 1.2, 0.28)
+	_shield_mesh.visible = false
+	add_child(_shield_mesh)
+
+
+func activate() -> void:
+	if active_fight or is_dead:
+		return
+	active_fight = true
+	AudioManager.play_music("boss")
+	AudioManager.play_sfx("boss_roar")
+	GameState.boss_bar_changed.emit(true, boss_title, hp, max_hp, phase)
+
+
+func _physics_process(delta: float) -> void:
+	if GameState.is_paused or is_dead:
+		return
+	_anim_time += delta
+	if _flash_timer > 0.0:
+		_flash_timer -= delta
+		_body_mat.emission_enabled = true
+		_body_mat.emission = Color(1, 1, 1)
+		_body_mat.emission_energy_multiplier = 1.5
+	else:
+		_body_mat.emission_enabled = false
+
+	_visual_root.rotation.y += _spin_speed * delta
+	_spin_speed = move_toward(_spin_speed, 0.0, delta * 9.0)
+
+	var players := get_tree().get_nodes_in_group("player")
+	if players.is_empty():
+		return
+	var player := players[0] as Node3D
+	var dist := global_position.distance_to(player.global_position)
+	if not active_fight:
+		if dist < 13.5:
+			activate()
+		return
+
+	facing = 1.0 if player.global_position.x >= global_position.x else -1.0
+
+	# Shield respawn for Glacier Warden phase 2+
+	if boss_id == "glacier_warden" and phase >= 2 and not shield_active:
+		_shield_respawn_timer += delta
+		if _shield_respawn_timer >= 12.0:
+			_shield_respawn_timer = 0.0
+			shield_active = true
+			_shield_mesh.visible = true
+			GameState.notify("Glacier Warden raised its Ice Shield! Use Magic!", Color(0.5, 0.9, 1.0))
+
+	if _dash_timer > 0.0:
+		_dash_timer -= delta
+		velocity.x = _dash_dir * (14.5 if phase >= 2 else 11.5)
+	elif _is_hovering:
+		var hover_target := _arena_center + Vector3(sin(_anim_time * 0.9) * 6.5, 3.8 + sin(_anim_time * 1.8) * 1.2, 0.0)
+		var delta_v := hover_target - global_position
+		velocity = velocity.lerp(delta_v * 2.2, delta * 3.0)
+	else:
+		velocity.x = move_toward(velocity.x, facing * 2.6, delta * 8.0)
+
+	if not _is_hovering:
+		velocity.y = maxf(velocity.y - 26.0 * delta, -22.0)
+
+	move_and_slide()
+	global_position.z = 0.0
+
+	_attack_timer -= delta
+	if _attack_timer <= 0.0:
+		_perform_boss_attack(player)
+		_attack_timer = maxf(1.05, 2.35 - float(phase - 1) * 0.45)
+
+	GameState.boss_bar_changed.emit(true, boss_title, hp, max_hp, phase)
+
+
+func _perform_boss_attack(player: Node3D) -> void:
+	var dir_to_p := ((player.global_position + Vector3(0, 0.9, 0)) - (global_position + Vector3(0, 1.5, 0))).normalized()
+	match boss_id:
+		"elderroot_colossus":
+			if randf() < 0.45:
+				_dash_dir = facing; _dash_timer = 0.65; _spin_speed = 14.0
+				AudioManager.play_sfx("boss_roar")
+			else:
+				var count := 1 if phase == 1 else 3
+				for i in range(count):
+					var ang := (float(i) - float(count - 1) * 0.5) * 0.22
+					_fire_orb(dir_to_p.rotated(Vector3.BACK, ang) * 11.5, Color(0.55, 1.0, 0.42), 14.0)
+		"glacier_warden":
+			if randf() < 0.45 and is_on_floor():
+				velocity.y = 13.5; velocity.x = facing * 9.5
+				AudioManager.play_sfx("boss_roar")
+			else:
+				var count := 2 if phase == 1 else 4
+				for i in range(count):
+					var ang := (float(i) - float(count - 1) * 0.5) * 0.2
+					_fire_orb(dir_to_p.rotated(Vector3.BACK, ang) * 13.0, Color(0.42, 0.88, 1.0), 17.0)
+		"eclipse_sovereign":
+			if randf() < 0.32:
+				# Teleport across arena with spin flash
+				if vfx != null:
+					vfx.spawn_ring(global_position + Vector3(0, 1.5, 0), Color(0.85, 0.42, 1.0), 3.6, 0.35, true)
+				global_position = _arena_center + Vector3(randf_range(-7.5, 7.5), randf_range(2.8, 5.2), 0.0)
+				_spin_speed = 18.0
+				AudioManager.play_sfx("phase")
+			var count := 2 + phase
+			for i in range(count):
+				var ang := (float(i) - float(count - 1) * 0.5) * 0.24
+				_fire_orb(dir_to_p.rotated(Vector3.BACK, ang) * (12.0 + float(phase)), Color(0.92, 0.4, 1.0), 20.0)
+
+
+func _fire_orb(vel: Vector3, color: Color, dmg: float) -> void:
+	var proj := SpellProjectile.new()
+	proj.setup({
+		"type": "boss_orb",
+		"from_player": false,
+		"velocity": vel,
+		"damage": dmg,
+		"phys_factor": 0.0,
+		"magic_factor": 1.0,
+		"color": color,
+		"caster": self,
+		"vfx": vfx,
+		"lifetime": 3.5
+	})
+	(projectiles_parent if projectiles_parent != null else get_parent()).add_child(proj)
+	proj.global_position = global_position + Vector3(facing * 0.9, 1.6, 0.0)
+	AudioManager.play_sfx("bolt", 0.12)
+
+
+func receive_damage(payload: Dictionary) -> float:
+	if is_dead:
+		return 0.0
+	var base := float(payload.get("damage", 10.0))
+	var mf := float(payload.get("magic_factor", 0.0))
+	var mult := 1.0
+	if shield_active:
+		if mf > 0.3:
+			shield_active = false
+			_shield_mesh.visible = false
+			_shield_respawn_timer = 0.0
+			GameState.notify("Ice Shield Shattered!", Color(0.65, 1.0, 0.9))
+			if vfx != null:
+				vfx.spawn_ring(global_position + Vector3(0, 1.5, 0), Color(0.55, 0.95, 1.0), 4.2, 0.36, true)
+		else:
+			mult = 0.25
+	if boss_id == "eclipse_sovereign" and GameState.phase_active:
+		mult *= 1.45 # Phase Shift bonus!
+
+	var final_dmg := maxf(1.0, round(base * mult))
+	hp = maxf(0.0, hp - final_dmg)
+	_flash_timer = 0.14
+
+	var pct := hp / maxf(1.0, max_hp)
+	if boss_id == "eclipse_sovereign":
+		if pct < 0.35 and phase < 3:
+			phase = 3; AudioManager.play_sfx("boss_roar"); GameState.notify("Eclipse Sovereign — Phase 3!", Color(1.0, 0.45, 0.9))
+		elif pct < 0.7 and phase < 2:
+			phase = 2; AudioManager.play_sfx("boss_roar"); GameState.notify("Eclipse Sovereign — Phase 2!", Color(0.9, 0.55, 1.0))
+	elif pct < 0.58 and phase < 2:
+		phase = 2
+		AudioManager.play_sfx("boss_roar")
+		GameState.notify("%s — Phase 2!" % boss_title, Color(1.0, 0.72, 0.32))
+		if boss_id == "glacier_warden":
+			shield_active = true
+			_shield_mesh.visible = true
+
+	GameState.boss_bar_changed.emit(true, boss_title, hp, max_hp, phase)
+	if hp <= 0.0:
+		_die()
+	return final_dmg
+
+
+func _die() -> void:
+	is_dead = true
+	_hitbox.set_active(false)
+	GameState.boss_bar_changed.emit(false, "", 0.0, 1.0, 1)
+	GameState.mark_boss_defeated(boss_id, zone_id)
+	AudioManager.play_sfx("level_up")
+	AudioManager.play_music("victory")
+	if vfx != null:
+		vfx.spawn_burst(global_position + Vector3(0, 1.5, 0), Color(1.0, 0.85, 0.35), 26, 11.0, 14.0, 1.45)
+
+	# Generous boss rewards
+	GameState.add_xp(140 if boss_id != "eclipse_sovereign" else 300)
+	GameState.add_coins(90 if boss_id != "eclipse_sovereign" else 200)
+	if boss_id == "elderroot_colossus":
+		GameState.add_relic("relic_forest")
+		GameState.complete_quest("q_elderroot", "q_graveyard")
+	elif boss_id == "glacier_warden":
+		GameState.add_relic("relic_frost")
+		GameState.complete_quest("q_glacier", "q_sovereign")
+	elif boss_id == "eclipse_sovereign":
+		GameState.add_relic("relic_eclipse")
+		GameState.complete_quest("q_sovereign")
+		GameState.game_beaten = true
+		GameState.campaign_completed.emit()
+
+	SaveManager.save_game()
+	boss_defeated.emit(boss_id)
+	queue_free()

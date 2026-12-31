@@ -1,0 +1,160 @@
+extends Node
+## Unified headless automated test runner executed by GitHub Actions CI & local Godot 4.8.
+
+var _passed: int = 0
+var _failed: int = 0
+var _ran: bool = false
+
+
+func _process(_delta: float) -> void:
+	if _ran:
+		return
+	_ran = true
+	_run_all()
+	print("TEST_RUNNER_SUMMARY: %d passed, %d failed" % [_passed, _failed])
+	get_tree().quit(0 if _failed == 0 else 1)
+
+
+func _assert(cond: bool, label: String) -> void:
+	if cond:
+		_passed += 1
+		print("  PASS: %s" % label)
+	else:
+		_failed += 1
+		push_error("  FAIL: %s" % label)
+
+
+func _run_all() -> void:
+	print("=== Aetherblade Chronicles Automated Test Suite ===")
+	_test_manifests()
+	_test_progression_and_equipment()
+	_test_save_and_corruption_recovery()
+	_test_object_pool()
+	_test_zones_build_cleanly()
+	_test_enemy_and_boss_logic()
+	_test_player_combat_physics()
+
+
+func _test_manifests() -> void:
+	_assert(GameData.weapon_order.size() == 5, "5 weapons loaded")
+	_assert(GameData.armor_order.size() == 3, "3 armors loaded")
+	_assert(GameData.crest_order.size() == 3, "3 crests loaded")
+	_assert(GameData.spell_order.size() == 4, "4 spells loaded")
+	_assert(GameData.quest_order.size() == 5, "5 quests loaded")
+	_assert(GameData.zone_order.size() == 8, "8 zones loaded")
+	var ab := GameData.get_weapon("aetherblade")
+	_assert(float(ab.get("phys_factor", 0)) == 1.0 and float(ab.get("magic_factor", 0)) == 1.0, "Aetherblade deals dual Phys+Magic")
+
+
+func _test_progression_and_equipment() -> void:
+	GameState.reset_new_game()
+	var base_hp := GameState.get_max_health()
+	var req := GameState.xp_required_for_level(1)
+	GameState.add_xp(req + 5)
+	_assert(GameState.level == 2 and GameState.attribute_points == 2, "Level up grants +2 attribute points")
+	_assert(GameState.spend_attribute_point("vitality"), "Spend vitality attribute point")
+	_assert(GameState.get_max_health() > base_hp + 20.0, "Vitality increases max HP")
+
+	GameState.unlock_spell("arcane_bolt")
+	GameState.add_coins(200)
+	_assert(GameState.upgrade_spell("arcane_bolt"), "Upgrade Arcane Bolt to Rank 2")
+	_assert(int(GameState.spell_ranks.get("arcane_bolt", 0)) == 2, "Arcane Bolt rank persisted")
+
+	GameState.add_relic("relic_forest")
+	GameState.add_relic("relic_frost")
+	GameState.add_relic("relic_eclipse")
+	_assert(GameState.owned_weapons.has("aetherblade"), "3 relics forge the Aetherblade")
+
+
+func _test_save_and_corruption_recovery() -> void:
+	var test_path := "user://ci_test_save.json"
+	SaveManager.delete_save(test_path)
+
+	GameState.reset_new_game()
+	GameState.add_coins(333)
+	GameState.grant_weapon("frostfang")
+	GameState.unlock_spell("cinder_bomb")
+	_assert(SaveManager.save_game(test_path), "Atomic save succeeds")
+
+	# Second save rotates first save into .bak
+	GameState.add_coins(100)
+	_assert(SaveManager.save_game(test_path), "Second save creates .bak backup")
+
+	# Corrupt primary save file intentionally
+	var f := FileAccess.open(test_path, FileAccess.WRITE)
+	f.store_string("{corrupt_json!!!")
+	f.close()
+
+	GameState.reset_new_game()
+	var res := SaveManager.load_game(test_path)
+	_assert(bool(res.get("ok", false)) and bool(res.get("recovered_from_backup", false)), "Recovered cleanly from .bak on checksum/JSON corruption")
+	_assert(GameState.coins == 358, "Recovered exact backed-up gold balance (25+333)")
+	_assert(GameState.owned_weapons.has("frostfang"), "Recovered owned weapon from backup")
+	SaveManager.delete_save(test_path)
+
+
+func _test_object_pool() -> void:
+	var holder := Node3D.new()
+	add_child(holder)
+	var pool := ObjectPool.new()
+	holder.add_child(pool)
+	pool.configure(holder, func() -> Node3D: return MeshInstance3D.new(), 4, 8)
+	_assert(pool.free_count() == 4 and pool.active_count() == 0, "ObjectPool prewarms 4 nodes")
+	var a := pool.acquire()
+	var b := pool.acquire()
+	_assert(pool.active_count() == 2 and pool.free_count() == 2, "ObjectPool acquires cleanly")
+	pool.release(a)
+	pool.release(b)
+	_assert(pool.active_count() == 0 and pool.free_count() == 4, "ObjectPool releases cleanly")
+	holder.queue_free()
+
+
+func _test_zones_build_cleanly() -> void:
+	var vfx := VFXManager.new(); add_child(vfx)
+	var proj := Node3D.new(); add_child(proj)
+	var pick := Node3D.new(); add_child(pick)
+	for zid in GameData.zone_order:
+		var root := Node3D.new()
+		add_child(root)
+		var info := ZoneBuilder.build_zone(root, zid, vfx, proj, pick)
+		_assert(root.get_child_count() > 5, "Zone '%s' built geometry & props" % zid)
+		_assert(info.has("bounds_min") and info.has("bounds_max"), "Zone '%s' returns camera bounds" % zid)
+		var sp := ZoneBuilder.get_spawn_pos(zid, "")
+		_assert(sp.z == 0.0, "Zone '%s' spawn is on Z=0 plane" % zid)
+		root.queue_free()
+	vfx.queue_free(); proj.queue_free(); pick.queue_free()
+
+
+func _test_enemy_and_boss_logic() -> void:
+	var e := EnemyBase.new()
+	e.configure("hollow_knight", 1.0)
+	add_child(e)
+	var dealt_phys := e.receive_damage({"damage": 20.0, "phys_factor": 1.0, "magic_factor": 0.0, "knockback": Vector3.ZERO})
+	var dealt_mag := e.receive_damage({"damage": 20.0, "phys_factor": 0.0, "magic_factor": 1.0, "knockback": Vector3.ZERO})
+	_assert(dealt_mag > dealt_phys, "Hollow Knight takes more Magic dmg than Physical dmg")
+	e.queue_free()
+
+	var b := BossBase.new()
+	b.setup("glacier_warden", Vector3.ZERO)
+	add_child(b)
+	b.receive_damage({"damage": 140.0, "magic_factor": 1.0})
+	_assert(b.phase == 2 and b.shield_active, "Glacier Warden enters Phase 2 and raises Ice Shield")
+	b.receive_damage({"damage": 10.0, "magic_factor": 1.0})
+	_assert(not b.shield_active, "Magic shatters Glacier Warden Ice Shield")
+	b.queue_free()
+
+
+func _test_player_combat_physics() -> void:
+	GameState.reset_new_game()
+	var p := PlayerController.new()
+	add_child(p)
+	p.press_jump()
+	_assert(p.get("_jump_buffer_timer") > 0.0, "Jump press activates jump buffer")
+	p.press_attack()
+	_assert(p.get("_attack_timer") > 0.0, "Sword attack starts combo timing window")
+	var hp_before := GameState.health
+	var taken := p.receive_damage({"damage": 20.0, "knockback": Vector3(-5.0, 3.0, 0.0)})
+	_assert(taken == 20.0 and GameState.health < hp_before, "Player receives damage and triggers i-frames")
+	var taken_iframe := p.receive_damage({"damage": 20.0, "knockback": Vector3.ZERO})
+	_assert(taken_iframe == 0.0, "Invulnerability frames block instant double hit")
+	p.queue_free()
