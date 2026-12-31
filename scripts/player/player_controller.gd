@@ -340,7 +340,7 @@ func press_magic() -> void:
 		return
 
 	var dmg_range := GameState.get_spell_damage_range(spell_id)
-	var dmg := round(randf_range(dmg_range.x, maxf(dmg_range.x, dmg_range.y)))
+	var dmg: float = roundf(randf_range(dmg_range.x, maxf(dmg_range.x, dmg_range.y)))
 	var proj := SpellProjectile.new()
 	var spawn_pos := global_position + Vector3(facing * 0.75, 1.02, 0.0)
 	var spd := float(s.get("speed", 22.0))

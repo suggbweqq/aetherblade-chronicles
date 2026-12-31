@@ -7,7 +7,7 @@ signal exploded(pos: Vector3)
 var spell_type: String = "arcane_bolt"
 var from_player: bool = true
 var velocity: Vector3 = Vector3.ZERO
-var gravity: float = 0.0
+var proj_gravity: float = 0.0
 var damage: float = 14.0
 var phys_factor: float = 0.0
 var magic_factor: float = 1.0
@@ -30,7 +30,7 @@ func setup(params: Dictionary) -> void:
 	spell_type = str(params.get("type", "arcane_bolt"))
 	from_player = bool(params.get("from_player", true))
 	velocity = params.get("velocity", Vector3(20.0, 0.0, 0.0))
-	gravity = float(params.get("gravity", 0.0))
+	proj_gravity = float(params.get("gravity", 0.0))
 	damage = float(params.get("damage", 14.0))
 	phys_factor = float(params.get("phys_factor", 0.0))
 	magic_factor = float(params.get("magic_factor", 1.0))
@@ -90,7 +90,7 @@ func _physics_process(delta: float) -> void:
 			_finish()
 		return
 
-	velocity.y -= gravity * delta
+	velocity.y -= proj_gravity * delta
 	global_position += velocity * delta
 	global_position.z = 0.0
 	_mesh.rotation += Vector3(0.0, 5.0, 8.0) * delta
