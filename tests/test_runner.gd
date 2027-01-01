@@ -186,7 +186,7 @@ func _test_ui_and_touch_controls() -> void:
 		_assert(btns.size() == 7, "All 7 touch controls exist at %dx%d" % [int(vp_sz.x), int(vp_sz.y)])
 		for key in btns.keys():
 			var b: Control = btns[key]
-			var inside := b != null and b.visible and b.size.x >= 50.0 and b.position.x >= 0.0 and b.position.y >= 0.0 and (b.position.x + b.size.x) <= vp_sz.x and (b.position.y + b.size.y) <= vp_sz.y
+			var inside: bool = b != null and b.visible and b.size.x >= 50.0 and b.position.x >= 0.0 and b.position.y >= 0.0 and (b.position.x + b.size.x) <= vp_sz.x and (b.position.y + b.size.y) <= vp_sz.y
 			_assert(inside, "Touch control '%s' visible & in-bounds at %dx%d" % [key, int(vp_sz.x), int(vp_sz.y)])
 
 	# Verify button signals actually drive PlayerController
