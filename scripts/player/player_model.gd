@@ -180,7 +180,12 @@ func _build_rig() -> void:
 
 	var torso_glb := ModelLoader.instantiate_glb("res://resources/models/hero_torso.glb")
 	spine_pivot.add_child(torso_glb)
-	_body_mats.append_array(ModelLoader.make_unique_materials(torso_glb))
+	var t_mats := ModelLoader.make_unique_materials(torso_glb)
+	for tm in t_mats:
+		tm.clearcoat_enabled = true
+		tm.clearcoat = 0.62
+		tm.clearcoat_roughness = 0.22
+	_body_mats.append_array(t_mats)
 
 	# Flowing scalloped cape (.glb)
 	cape_pivot = Node3D.new()
@@ -275,8 +280,11 @@ func _build_rig() -> void:
 
 	_blade_mat = StandardMaterial3D.new()
 	_blade_mat.albedo_color = Color(0.88, 0.93, 0.98)
-	_blade_mat.metallic = 0.92
-	_blade_mat.roughness = 0.14
+	_blade_mat.metallic = 0.94
+	_blade_mat.roughness = 0.12
+	_blade_mat.clearcoat_enabled = true
+	_blade_mat.clearcoat = 0.92
+	_blade_mat.clearcoat_roughness = 0.08
 
 	_glow_mat = StandardMaterial3D.new()
 	_glow_mat.albedo_color = Color(0.55, 0.92, 1.0, 0.34)

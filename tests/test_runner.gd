@@ -35,6 +35,7 @@ func _run_all() -> void:
 	_test_player_combat_physics()
 	_test_ui_and_touch_controls()
 	_test_organic_glb_models()
+	_test_pbr_and_postfx_features()
 
 
 func _test_manifests() -> void:
@@ -253,3 +254,38 @@ func _test_organic_glb_models() -> void:
 		var meshes := ModelLoader.collect_meshes(inst)
 		_assert(meshes.size() >= 1, "GLB model loaded with mesh: %s" % glb_name)
 		inst.queue_free()
+
+
+func _test_pbr_and_postfx_features() -> void:
+	# 1-5: Displacement map, Clearcoat, AO, HDRI sky, Roughness map
+	var gmat := ProceduralTextures.get_ground_material("cave")
+	_assert(gmat.heightmap_enabled and gmat.heightmap_texture != null, "PBR Displacement heightmap enabled")
+	_assert(gmat.clearcoat_enabled and gmat.clearcoat > 0.1, "PBR Clearcoat enabled on wet cave stone")
+	_assert(gmat.ao_enabled and gmat.ao_texture != null, "PBR Ambient Occlusion map enabled")
+	_assert(gmat.roughness_texture != null, "PBR Roughness map attached")
+	var sky_tex := ProceduralTextures.get_hdri_sky_texture("forest", Color(0.1, 0.2, 0.4), Color(0.5, 0.7, 0.8), Color(1.0, 0.9, 0.7))
+	_assert(sky_tex != null and sky_tex.get_width() == 256 and sky_tex.get_height() == 128, "HDRI equirectangular sky panorama generated (256x128)")
+
+	# 6: Planar reflection water/ice surface
+	var pw := PlanarWater.create_surface(Vector3(8.0, 0.0, 3.0), Color(0.1, 0.5, 0.7, 0.7), Color(0.7, 0.9, 1.0, 0.9))
+	_assert(pw is MeshInstance3D and pw.material_override is ShaderMaterial, "PlanarWater Fresnel reflection shader surface valid")
+	pw.queue_free()
+
+	# 7-8: Dual-layer particle system & volumetric light shaft planes
+	var fx_root := Node3D.new(); add_child(fx_root)
+	var prev_preset := GraphicsManager.current_preset
+	GraphicsManager.current_preset = GraphicsManager.PRESET_MEDIUM
+	WorldDecor.add_ambient_particles(fx_root, Vector3.ZERO, "sanctum")
+	_assert(fx_root.get_child_count() == 2, "2-layer biome particle system spawned")
+	WorldDecor.add_volumetric_shafts(fx_root, 0.0, 10.0, 8.0, Color(0.8, 0.9, 1.0, 0.14), 3)
+	_assert(fx_root.get_child_count() == 5, "3 volumetric god-ray light shafts spawned")
+	GraphicsManager.current_preset = prev_preset
+	fx_root.queue_free()
+
+	# 9-10: PostFX directional Motion Blur + per-biome Color Grading overlay
+	var pfx := PostFXOverlay.new()
+	add_child(pfx)
+	pfx.apply_biome_grade("castle")
+	pfx.trigger_blur_pulse(0.01)
+	_assert(pfx.layer == 5 and pfx._mat != null, "PostFXOverlay Motion Blur & Color Grading initialized below HUD")
+	pfx.queue_free()

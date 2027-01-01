@@ -100,6 +100,10 @@ func _build_visuals() -> void:
 	model_inst.rotation.y = 0.25 # 3/4 view highlights horns, antlers & wings!
 	_visual_root.add_child(model_inst)
 	_body_mats = ModelLoader.make_unique_materials(model_inst)
+	for bm in _body_mats:
+		bm.clearcoat_enabled = true
+		bm.clearcoat = 0.85 if boss_id == "glacier_warden" else (0.68 if boss_id == "eclipse_sovereign" else 0.28)
+		bm.clearcoat_roughness = 0.10 if boss_id == "glacier_warden" else 0.26
 
 	# Fierce glowing eyes tucked cleanly under brow (replaces giant chest ping-pong ball!)
 	var eye_y := 2.88 if boss_id != "eclipse_sovereign" else 3.12

@@ -8,6 +8,7 @@ var _vfx: VFXManager
 var _player: PlayerController
 var _camera: SideCamera25D
 var _hud: CanvasLayer
+var _post_fx: PostFXOverlay
 var _menu: CanvasLayer
 var _transitioning: bool = false
 
@@ -33,6 +34,13 @@ func _ready() -> void:
 		_hud.call("set_controls_visible", false)
 		_menu.call("show_death")
 	)
+
+	_post_fx = PostFXOverlay.new()
+	_post_fx.name = "PostFX"
+	_post_fx.set_player(_player)
+	add_child(_post_fx)
+	_player.sword_hitbox.hit_landed.connect(func(_t: Node, _d: float) -> void: _post_fx.trigger_blur_pulse(0.009))
+	_player.spell_cast.connect(func(_sid: String) -> void: _post_fx.trigger_blur_pulse(0.011))
 
 	var hud_script: GDScript = load("res://scripts/ui/touch_hud.gd")
 	_hud = CanvasLayer.new()
@@ -138,6 +146,8 @@ func _load_zone(zone_id: String, spawn_id: String) -> void:
 	_camera.snap_to_target()
 
 	var zdef := GameData.get_zone(zone_id)
+	if _post_fx != null:
+		_post_fx.apply_biome_grade(str(info["theme"]))
 	_hud.call("set_zone_banner", str(zdef.get("name", zone_id)))
 	AudioManager.play_music(str(info["music"]))
 	AudioManager.play_ambient(str(info["theme"]))

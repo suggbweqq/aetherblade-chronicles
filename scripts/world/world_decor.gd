@@ -302,24 +302,87 @@ static func add_signpost(parent: Node3D, pos: Vector3, text_val: String) -> void
 	parent.add_child(root)
 
 
+const VOLUMETRIC_SHAFT_SHADER := """
+shader_type spatial;
+render_mode blend_add, depth_draw_never, cull_disabled, unshaded;
+
+uniform vec4 shaft_color : source_color = vec4(0.85, 0.94, 1.0, 0.14);
+uniform float speed = 0.45;
+
+void fragment() {
+	// Soft diagonal beam edge fade + gentle vertical dissipation + animated mist shimmer
+	float edge = pow(max(0.0, sin(UV.x * 3.14159)), 2.2);
+	float top_fade = smoothstep(0.0, 0.18, UV.y);
+	float bot_fade = smoothstep(1.0, 0.12, UV.y);
+	float drift = 0.80 + 0.20 * sin(UV.y * 8.0 - TIME * speed + UV.x * 4.5);
+	float a = edge * top_fade * bot_fade * drift * shaft_color.a;
+	ALBEDO = shaft_color.rgb * (0.9 + 0.25 * drift);
+	ALPHA = a;
+}
+"""
+
+
+static func add_volumetric_shafts(parent: Node3D, start_x: float, end_x: float, y_top: float, color: Color, count: int = 4, angle_deg: float = -24.0, height: float = 12.5) -> void:
+	if GraphicsManager.current_preset == GraphicsManager.PRESET_LOW or count <= 0:
+		return
+	var sh := Shader.new()
+	sh.code = VOLUMETRIC_SHAFT_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("shaft_color", color)
+	mat.set_shader_parameter("speed", 0.52)
+
+	var span := maxf(1.0, end_x - start_x)
+	var step := span / float(maxi(1, count - 1)) if count > 1 else 0.0
+	for i in range(count):
+		var m := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		var w := 2.4 + fmod(float(i) * 0.9, 1.8)
+		qm.size = Vector2(w, height)
+		m.mesh = qm
+		var x := start_x + float(i) * step if count > 1 else (start_x + end_x) * 0.5
+		m.position = Vector3(x, y_top - height * 0.42, -1.35 - fmod(float(i) * 0.35, 1.2))
+		m.rotation_degrees = Vector3(0.0, 0.0, angle_deg + sin(float(i) * 1.7) * 3.5)
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(m)
+
+
 static func add_ambient_particles(parent: Node3D, center: Vector3, theme: String) -> void:
+	var mult := GraphicsManager.particles_multiplier()
+	var col := Color(1.0, 0.92, 0.56, 0.76)
+	var mist_col := Color(0.85, 0.95, 0.78, 0.16)
+	var grav := Vector3(0.0, -0.18, 0.0)
+	var mist_grav := Vector3(0.18, 0.04, 0.0)
+	match theme:
+		"snow", "ice_castle":
+			col = Color(0.92, 0.97, 1.0, 0.86); grav = Vector3(-0.85, -2.25, 0.0)
+			mist_col = Color(0.76, 0.92, 1.0, 0.18); mist_grav = Vector3(-0.55, -0.22, 0.0)
+		"castle":
+			col = Color(1.0, 0.50, 0.18, 0.90); grav = Vector3(0.25, 1.38, 0.0)
+			mist_col = Color(1.0, 0.34, 0.14, 0.16); mist_grav = Vector3(0.28, 0.42, 0.0)
+		"cave":
+			col = Color(0.42, 0.94, 1.0, 0.76); grav = Vector3(0.0, 0.22, 0.0)
+			mist_col = Color(0.30, 0.76, 0.95, 0.17); mist_grav = Vector3(0.14, 0.08, 0.0)
+		"sanctum":
+			col = Color(0.88, 0.62, 1.0, 0.84); grav = Vector3(0.0, 0.38, 0.0)
+			mist_col = Color(0.68, 0.42, 1.0, 0.18); mist_grav = Vector3(-0.18, 0.16, 0.0)
+		"graveyard":
+			col = Color(0.76, 0.68, 1.0, 0.66); grav = Vector3(0.36, 0.16, 0.0)
+			mist_col = Color(0.56, 0.50, 0.86, 0.18); mist_grav = Vector3(0.32, 0.06, 0.0)
+		"interior":
+			col = Color(1.0, 0.84, 0.48, 0.64); grav = Vector3(0.08, 0.26, 0.0)
+			mist_col = Color(1.0, 0.78, 0.46, 0.12); mist_grav = Vector3(0.06, 0.12, 0.0)
+
+	# Layer 1: Primary crisp glowing biome motes / embers / snow / fireflies
 	var cp := CPUParticles3D.new()
 	cp.position = center
-	cp.amount = int(round(44.0 * GraphicsManager.particles_multiplier()))
-	cp.lifetime = 5.5
+	cp.amount = int(round(52.0 * mult))
+	cp.lifetime = 5.4
 	cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	cp.emission_box_extents = Vector3(28.0, 9.5, 6.0)
 	var qm := QuadMesh.new(); qm.size = Vector2(0.28, 0.28)
 	cp.mesh = qm
-	var col := Color(1.0, 0.92, 0.56, 0.72)
-	var grav := Vector3(0.0, -0.18, 0.0)
-	match theme:
-		"snow", "ice_castle": col = Color(0.92, 0.97, 1.0, 0.82); grav = Vector3(-0.7, -2.1, 0.0)
-		"castle": col = Color(1.0, 0.48, 0.18, 0.86); grav = Vector3(0.2, 1.25, 0.0)
-		"cave": col = Color(0.42, 0.94, 1.0, 0.72); grav = Vector3(0.0, 0.18, 0.0)
-		"sanctum": col = Color(0.86, 0.58, 1.0, 0.80); grav = Vector3(0.0, 0.34, 0.0)
-		"graveyard": col = Color(0.72, 0.66, 0.98, 0.62); grav = Vector3(0.32, 0.15, 0.0)
-		"interior": col = Color(1.0, 0.82, 0.44, 0.58); grav = Vector3(0.08, 0.24, 0.0)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = ProceduralTextures.get_glow_dot_texture()
 	mat.albedo_color = col
@@ -329,9 +392,35 @@ static func add_ambient_particles(parent: Node3D, center: Vector3, theme: String
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	cp.material_override = mat
 	cp.gravity = grav
-	cp.initial_velocity_min = 0.15
-	cp.initial_velocity_max = 0.68
+	cp.initial_velocity_min = 0.18
+	cp.initial_velocity_max = 0.76
 	cp.scale_amount_min = 0.45
-	cp.scale_amount_max = 1.28
+	cp.scale_amount_max = 1.32
 	cp.emitting = true
 	parent.add_child(cp)
+
+	# Layer 2: Secondary larger volumetric dust/mist/ember wisps for atmospheric depth
+	if GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM:
+		var mist := CPUParticles3D.new()
+		mist.position = center + Vector3(0.0, -0.6, -1.2)
+		mist.amount = int(round(18.0 * mult))
+		mist.lifetime = 8.2
+		mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		mist.emission_box_extents = Vector3(30.0, 6.5, 4.5)
+		var qm2 := QuadMesh.new(); qm2.size = Vector2(2.6, 2.6)
+		mist.mesh = qm2
+		var mat2 := StandardMaterial3D.new()
+		mat2.albedo_texture = ProceduralTextures.get_glow_dot_texture()
+		mat2.albedo_color = mist_col
+		mat2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat2.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat2.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mist.material_override = mat2
+		mist.gravity = mist_grav
+		mist.initial_velocity_min = 0.08
+		mist.initial_velocity_max = 0.32
+		mist.scale_amount_min = 0.85
+		mist.scale_amount_max = 1.75
+		mist.emitting = true
+		parent.add_child(mist)

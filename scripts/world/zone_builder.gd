@@ -59,14 +59,17 @@ static func build_zone(root: Node3D, zone_id: String, vfx: VFXManager, proj_pare
 
 
 static func _setup_environment(root: Node3D, zdef: Dictionary) -> void:
+	var theme := str(zdef.get("theme", "forest"))
+	var sky_top := GameData.parse_color(str(zdef.get("sky_top", "#1c3b4d")))
+	var sky_bot := GameData.parse_color(str(zdef.get("sky_bottom", "#53867b")))
+	var sun_col := GameData.parse_color(str(zdef.get("sun_color", "#fff2cf")))
+
 	var env := Environment.new()
+	# HDRI equirectangular sky panorama (4)
 	var sky := Sky.new()
-	var smat := ProceduralSkyMaterial.new()
-	smat.sky_top_color = GameData.parse_color(str(zdef.get("sky_top", "#1c3b4d")))
-	smat.sky_horizon_color = GameData.parse_color(str(zdef.get("sky_bottom", "#53867b")))
-	smat.ground_bottom_color = smat.sky_top_color.darkened(0.42)
-	smat.ground_horizon_color = smat.sky_horizon_color.darkened(0.22)
-	sky.sky_material = smat
+	var pmat := PanoramaSkyMaterial.new()
+	pmat.panorama = ProceduralTextures.get_hdri_sky_texture(theme, sky_top, sky_bot, sun_col)
+	sky.sky_material = pmat
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -75,14 +78,41 @@ static func _setup_environment(root: Node3D, zdef: Dictionary) -> void:
 	env.fog_enabled = true
 	env.fog_light_color = GameData.parse_color(str(zdef.get("fog_color", "#2f5750")))
 	env.fog_density = float(zdef.get("fog_density", 0.013))
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.glow_enabled = GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM
+	env.glow_intensity = 0.52
+	env.glow_bloom = 0.14
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+
+	# Color Grading (10): per-biome ACES + brightness / contrast / saturation
+	env.adjustment_enabled = true
+	match theme:
+		"interior": env.adjustment_brightness = 1.04; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.08
+		"forest": env.adjustment_brightness = 1.02; env.adjustment_contrast = 1.07; env.adjustment_saturation = 1.12
+		"cave": env.adjustment_brightness = 1.04; env.adjustment_contrast = 1.12; env.adjustment_saturation = 1.18
+		"ruins": env.adjustment_brightness = 1.02; env.adjustment_contrast = 1.09; env.adjustment_saturation = 1.04
+		"graveyard": env.adjustment_brightness = 1.00; env.adjustment_contrast = 1.12; env.adjustment_saturation = 1.06
+		"snow": env.adjustment_brightness = 0.98; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.02
+		"ice_castle": env.adjustment_brightness = 1.00; env.adjustment_contrast = 1.10; env.adjustment_saturation = 1.15
+		"castle": env.adjustment_brightness = 1.04; env.adjustment_contrast = 1.14; env.adjustment_saturation = 1.18
+		"sanctum": env.adjustment_brightness = 1.06; env.adjustment_contrast = 1.12; env.adjustment_saturation = 1.24
+		_: env.adjustment_brightness = 1.02; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.08
+
+	# Native SSAO (3) & Volumetric Fog (8) on Forward+ High builds (guarded for Mobile/WebGL2 compatibility)
+	if GraphicsManager.current_preset >= GraphicsManager.PRESET_HIGH and not OS.has_feature("web") and RenderingServer.get_current_rendering_method() == "forward_plus":
+		env.ssao_enabled = true
+		env.ssao_radius = 1.4
+		env.ssao_intensity = 1.8
+		env.volumetric_fog_enabled = true
+		env.volumetric_fog_density = 0.018
+		env.volumetric_fog_albedo = env.fog_light_color.lightened(0.25)
 
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
 
 	var sun := DirectionalLight3D.new()
-	sun.light_color = GameData.parse_color(str(zdef.get("sun_color", "#fff2cf")))
+	sun.light_color = sun_col
 	sun.light_energy = float(zdef.get("sun_energy", 1.25))
 	sun.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
 	sun.shadow_enabled = GraphicsManager.shadows_enabled()
@@ -170,12 +200,16 @@ static func _add_rug(root: Node3D, pos: Vector3, width: float, col: Color) -> vo
 	trim.material_override = ProceduralTextures.get_simple_material(Color(0.86, 0.70, 0.28), 0.76); root.add_child(trim)
 
 
-static func _add_water_pool(root: Node3D, pos: Vector3, size: Vector3, color: Color = Color(0.14, 0.56, 0.74, 0.62)) -> void:
-	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size; m.mesh = bm
-	m.position = Vector3(pos.x, pos.y, -0.2)
-	m.material_override = ProceduralTextures.get_emissive_material(color, 0.4, color.a)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(m)
+static func _add_water_pool(root: Node3D, pos: Vector3, size: Vector3, shallow_col: Color = Color(0.11, 0.50, 0.68, 0.72), reflect_col: Color = Color(0.72, 0.90, 1.0, 0.92), wave_speed: float = 1.5, gloss: float = 0.07) -> void:
+	var surface := PlanarWater.create_surface(size, shallow_col, reflect_col, wave_speed, gloss)
+	surface.position = Vector3(pos.x, pos.y + size.y * 0.5, -0.25)
+	root.add_child(surface)
+	if size.y > 0.25:
+		var bed := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(size.x, size.y, size.z)
+		bed.mesh = bm; bed.position = Vector3(pos.x, pos.y - 0.04, -0.25)
+		bed.material_override = ProceduralTextures.get_simple_material(shallow_col.darkened(0.62), 0.92)
+		bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(bed)
 
 
 static func _add_lamp(root: Node3D, pos: Vector3, color: Color, energy: float = 1.65, rng: float = 9.0) -> void:
@@ -254,6 +288,7 @@ static func _build_hero_cottage(root: Node3D, theme: String, vfx: VFXManager) ->
 	WorldDecor.add_prop_model(root, "prop_fireplace.glb", Vector3(3.25, 0.0, -1.72), Vector3.ONE * 1.05)
 	WorldDecor.add_prop_model(root, "prop_table.glb", Vector3(5.05, 0.0, -1.38), Vector3.ONE * 0.85)
 	_add_moonlit_window(root, Vector3(5.15, 3.2, -1.96), Color(0.46, 0.72, 0.98))
+	WorldDecor.add_volumetric_shafts(root, 4.4, 5.2, 4.6, Color(0.64, 0.84, 1.0, 0.14), 1, -30.0, 6.4)
 
 	# Warm hearth glow + ambient floating dust motes!
 	if GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM:
@@ -331,7 +366,8 @@ static func _build_sunvale_hamlet(root: Node3D, theme: String, vfx: VFXManager, 
 	_add_block(root, Vector3(9.5, 6.9, 0), Vector3(5.5, 0.85, 3.6), theme)
 	_add_block(root, Vector3(-5.5, 4, 0), Vector3(3, 16, 5), theme, false)
 	_add_block(root, Vector3(60, 4, 0), Vector3(3, 16, 5), theme, false)
-	_add_water_pool(root, Vector3(35, -2.5, 0), Vector3(10, 2.5, 3.4))
+	_add_water_pool(root, Vector3(35, -1.55, 0), Vector3(10.8, 2.2, 3.8))
+	WorldDecor.add_volumetric_shafts(root, 8.0, 48.0, 11.2, Color(1.0, 0.95, 0.78, 0.11), 4, -22.0, 14.0)
 
 	WorldDecor.add_cottage(root, Vector3(4.0, 0.0, 0), Color(0.68, 0.56, 0.42), Color(0.58, 0.23, 0.18), 5.2, 3.6)
 	WorldDecor.add_cottage(root, Vector3(15.0, 0.0, 0), Color(0.52, 0.52, 0.62), Color(0.28, 0.24, 0.48), 6.2, 4.2)
@@ -376,6 +412,8 @@ static func _build_whispering_caves(root: Node3D, theme: String, vfx: VFXManager
 	WorldDecor.add_stone_arch(root, Vector3(12, 0.0, 0), Color(0.24, 0.34, 0.44), 5.6, 5.4, "cave")
 	WorldDecor.add_stone_arch(root, Vector3(51, 0.0, 0), Color(0.24, 0.34, 0.44), 5.2, 5.2, "cave")
 	WorldDecor.add_ambient_particles(root, Vector3(28, 5, 0), "cave")
+	WorldDecor.add_volumetric_shafts(root, 8.0, 50.0, 10.6, Color(0.38, 0.88, 1.0, 0.13), 4, -18.0, 13.5)
+	_add_water_pool(root, Vector3(34, -1.52, 0), Vector3(12.2, 0.9, 3.6), Color(0.08, 0.56, 0.78, 0.78), Color(0.56, 0.96, 1.0, 0.95), 1.9, 0.05)
 	WorldProps.add_moving_platform(root, Vector3(18, 0.0, 0), Vector3(18, 3.8, 0), Vector3(4.2, 0.8, 3.4), theme, 0.65)
 	WorldProps.add_hazard(root, Vector3(34, -1.2, 0), Vector3(12, 0.5, 3.2), Color(0.25, 0.82, 1.0), 14.0)
 	_add_lamp(root, Vector3(12, 0.0, -1.2), Color(0.42, 0.90, 1.0), 1.9, 10.0)
@@ -408,6 +446,7 @@ static func _build_sunken_ruins(root: Node3D, theme: String, vfx: VFXManager, pr
 	for tx in [4, 16, 44, 60]:
 		WorldDecor.add_tree(root, Vector3(tx, 0.0, 0), 1.05, Color(0.16, 0.42, 0.26), -3.2, false)
 	WorldDecor.add_ambient_particles(root, Vector3(32, 5, 0), "ruins")
+	WorldDecor.add_volumetric_shafts(root, 10.0, 54.0, 11.4, Color(0.88, 0.98, 0.76, 0.12), 4, -24.0, 14.0)
 	WorldProps.add_locked_door_with_switch(root, Vector3(30, 2.1, 0), Vector3(22, 3.3, 0), "door_ruins_boss", vfx)
 
 	WorldProps.add_portal(root, Vector3(-1.5, 0, 0), "whispering_caves", "from_ruins", "Whispering Caves")
@@ -495,6 +534,14 @@ static func _build_frost_citadel(root: Node3D, theme: String, vfx: VFXManager, p
 		WorldDecor.add_banner(root, Vector3(px, 1.6, 0), Color(0.18, 0.44, 0.72), Color(0.76, 0.94, 1.0), -2.0)
 	WorldDecor.add_stone_arch(root, Vector3(28, 0.0, 0), Color(0.32, 0.56, 0.74), 5.6, 6.0, "ice_castle")
 	WorldDecor.add_ambient_particles(root, Vector3(32, 6, 0), "ice_castle")
+	WorldDecor.add_volumetric_shafts(root, 8.0, 54.0, 10.4, Color(0.68, 0.92, 1.0, 0.14), 5, -20.0, 13.2)
+	# Mirror-like glossy planar ice reflection strips along the citadel hall floor!
+	var ice_r1 := PlanarWater.create_surface(Vector3(30.0, 0.0, 4.1), Color(0.18, 0.44, 0.66, 0.34), Color(0.80, 0.96, 1.0, 0.88), 0.25, 0.03)
+	ice_r1.position = Vector3(12.0, 0.04, 0.0)
+	root.add_child(ice_r1)
+	var ice_r2 := PlanarWater.create_surface(Vector3(36.0, 0.0, 4.1), Color(0.18, 0.44, 0.66, 0.34), Color(0.80, 0.96, 1.0, 0.88), 0.25, 0.03)
+	ice_r2.position = Vector3(46.0, 0.04, 0.0)
+	root.add_child(ice_r2)
 	_add_lamp(root, Vector3(18, 0.0, -1.2), Color(0.55, 0.92, 1.0), 2.2, 12.0)
 	_add_lamp(root, Vector3(46, 0.0, -1.2), Color(0.65, 0.96, 1.0), 2.4, 14.0)
 
@@ -519,6 +566,7 @@ static func _build_eclipse_keep(root: Node3D, theme: String, vfx: VFXManager, pr
 		WorldDecor.add_banner(root, Vector3(bx, 1.8, 0), Color(0.56, 0.12, 0.18), Color(0.92, 0.72, 0.28), -2.2)
 		WorldDecor.add_brazier(root, Vector3(bx, 0.0, -1.4), Color(1.0, 0.42, 0.16), 2.5)
 	WorldDecor.add_ambient_particles(root, Vector3(30, 4, 0), "castle")
+	WorldDecor.add_volumetric_shafts(root, 8.0, 52.0, 11.2, Color(1.0, 0.46, 0.22, 0.13), 4, -26.0, 14.0)
 	WorldProps.add_phase_platform(root, Vector3(28.5, 1.2, 0), Vector3(6.5, 0.9, 3.6))
 	WorldProps.add_hazard(root, Vector3(28.5, -2.5, 0), Vector3(9.0, 0.6, 3.4), Color(1.0, 0.30, 0.12), 18.0)
 
@@ -545,6 +593,7 @@ static func _build_aether_sanctum(root: Node3D, theme: String, vfx: VFXManager, 
 	for cx in [12, 29, 44]:
 		WorldDecor.add_crystal_cluster(root, Vector3(cx, 0.0, -1.7), Color(0.76, 0.44, 0.98), -1.7, 1.2)
 	WorldDecor.add_ambient_particles(root, Vector3(26, 6, 0), "sanctum")
+	WorldDecor.add_volumetric_shafts(root, 10.0, 44.0, 11.8, Color(0.88, 0.62, 1.0, 0.14), 5, -16.0, 14.8)
 	WorldProps.add_phase_platform(root, Vector3(18, 3.4, 0), Vector3(6.5, 0.9, 3.6))
 	WorldProps.add_phase_platform(root, Vector3(34, 3.4, 0), Vector3(6.5, 0.9, 3.6))
 	_add_lamp(root, Vector3(17.5, 0.0, -1.4), Color(0.86, 0.58, 1.0), 2.5, 16.0)

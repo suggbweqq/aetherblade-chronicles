@@ -32,12 +32,9 @@ func _build_3d_backdrop() -> void:
 
 	var env := Environment.new()
 	var sky := Sky.new()
-	var smat := ProceduralSkyMaterial.new()
-	smat.sky_top_color = Color(0.03, 0.05, 0.14)
-	smat.sky_horizon_color = Color(0.11, 0.25, 0.36)
-	smat.ground_horizon_color = Color(0.06, 0.12, 0.20)
-	smat.ground_bottom_color = Color(0.02, 0.04, 0.09)
-	sky.sky_material = smat
+	var pmat := PanoramaSkyMaterial.new()
+	pmat.panorama = ProceduralTextures.get_hdri_sky_texture("graveyard", Color(0.03, 0.05, 0.14), Color(0.11, 0.25, 0.36), Color(0.76, 0.90, 1.0))
+	sky.sky_material = pmat
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -45,8 +42,15 @@ func _build_3d_backdrop() -> void:
 	env.ambient_light_energy = 0.62
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.09, 0.20, 0.30)
-	env.fog_density = 0.028
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_density = 0.024
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.glow_enabled = GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.16
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.05
+	env.adjustment_contrast = 1.10
+	env.adjustment_saturation = 1.12
 	var we := WorldEnvironment.new(); we.environment = env
 	world.add_child(we)
 
@@ -111,6 +115,7 @@ func _build_3d_backdrop() -> void:
 	WorldDecor.add_tree(world, Vector3(-1.4, -0.2, 0), 1.15, Color(0.12, 0.30, 0.22), -7.6, true)
 	WorldDecor.add_tree(world, Vector3(4.2, -0.2, 0), 1.25, Color(0.12, 0.30, 0.22), -8.2, true)
 	WorldDecor.add_ambient_particles(world, Vector3(1.8, 2.4, -1.0), "forest")
+	WorldDecor.add_volumetric_shafts(world, 0.4, 3.8, 7.6, Color(0.72, 0.88, 1.0, 0.14), 3, -24.0, 9.8)
 
 	# Distant mountain silhouettes
 	for cfg in [[-7.0, 12.0, -17.0, 7.5], [1.5, 14.0, -21.0, 9.0], [10.0, 15.0, -19.0, 8.2]]:
