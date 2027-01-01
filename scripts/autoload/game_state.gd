@@ -80,7 +80,24 @@ var graphics_preset: int = 1 # 0=Low, 1=Medium, 2=High
 var touch_scale: float = 1.0
 var touch_opacity: float = 0.82
 var touch_y_offset: float = 0.0
+var custom_touch_layout: Dictionary = {} # key -> {"nx": float, "ny": float, "scale": float}
 var show_fps: bool = false
+
+
+func set_touch_button_layout(key: String, nx: float, ny: float, sc: float) -> void:
+	custom_touch_layout[key] = {
+		"nx": clampf(nx, 0.04, 0.96),
+		"ny": clampf(ny, 0.08, 0.96),
+		"scale": clampf(sc, 0.55, 1.85)
+	}
+
+
+func reset_touch_layout() -> void:
+	custom_touch_layout.clear()
+	touch_scale = 1.0
+	touch_y_offset = 0.0
+	touch_opacity = 0.82
+	settings_changed.emit()
 
 
 func _process(delta: float) -> void:
@@ -507,6 +524,7 @@ func to_save_dict() -> Dictionary:
 			"touch_scale": touch_scale,
 			"touch_opacity": touch_opacity,
 			"touch_y_offset": touch_y_offset,
+			"custom_touch_layout": custom_touch_layout.duplicate(true),
 			"show_fps": show_fps
 		}
 	}
@@ -580,9 +598,17 @@ func apply_save_dict(data: Dictionary) -> void:
 		sfx_volume = clampf(float(s.get("sfx_volume", sfx_volume)), 0.0, 1.0)
 		ambient_volume = clampf(float(s.get("ambient_volume", ambient_volume)), 0.0, 1.0)
 		graphics_preset = clampi(int(s.get("graphics_preset", graphics_preset)), 0, 2)
-		touch_scale = clampf(float(s.get("touch_scale", touch_scale)), 0.75, 1.4)
+		touch_scale = clampf(float(s.get("touch_scale", touch_scale)), 0.65, 1.55)
 		touch_opacity = clampf(float(s.get("touch_opacity", touch_opacity)), 0.35, 1.0)
 		touch_y_offset = clampf(float(s.get("touch_y_offset", touch_y_offset)), -80.0, 80.0)
+		custom_touch_layout = {}
+		var ctl: Variant = s.get("custom_touch_layout", {})
+		if typeof(ctl) == TYPE_DICTIONARY:
+			for k in (ctl as Dictionary).keys():
+				var entry: Variant = ctl[k]
+				if typeof(entry) == TYPE_DICTIONARY:
+					var ed := entry as Dictionary
+					set_touch_button_layout(str(k), float(ed.get("nx", 0.5)), float(ed.get("ny", 0.8)), float(ed.get("scale", 1.0)))
 		show_fps = bool(s.get("show_fps", show_fps))
 
 	settings_changed.emit()

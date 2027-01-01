@@ -235,6 +235,31 @@ func _test_ui_and_touch_controls() -> void:
 	hud.call("_on_jump_down")
 	_assert(p.get("_jump_buffer_timer") > 0.0, "JUMP button triggers jump buffer")
 
+	# Custom drag & resize touch layout editor + persistence verification
+	hud.call("layout_controls", Vector2(1280, 720))
+	var atk_btn: Control = hud.call("get_touch_buttons")["attack"]
+	var default_pos := atk_btn.position
+	var default_sz := atk_btn.size
+	hud.call("enter_edit_mode")
+	_assert(bool(hud.call("is_edit_mode")), "Touch HUD enters interactive edit mode")
+	hud.call("_select_edit_button", "attack")
+	hud.call("_on_edit_size_changed", 1.4)
+	hud.call("_apply_drag_position", "attack", Vector2(780, 420))
+	_assert(atk_btn.position.distance_to(default_pos) > 50.0, "Custom drag moves HIT button freely")
+	_assert(atk_btn.size.x > default_sz.x * 1.25, "Custom resize scales HIT button individually")
+	hud.call("exit_edit_mode", false)
+	_assert(not bool(hud.call("is_edit_mode")), "Touch HUD exits edit mode cleanly")
+
+	# Persistence round-trip for custom button layout
+	var ctl_path := "user://ci_ctl_save.json"
+	SaveManager.delete_save(ctl_path)
+	SaveManager.save_game(ctl_path)
+	GameState.reset_touch_layout()
+	SaveManager.load_game(ctl_path)
+	_assert(GameState.custom_touch_layout.has("attack"), "Custom touch layout persisted in save file")
+	GameState.reset_touch_layout()
+	SaveManager.delete_save(ctl_path)
+
 	hud.queue_free()
 	p.queue_free()
 

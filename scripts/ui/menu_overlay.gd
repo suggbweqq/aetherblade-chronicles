@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal resume_requested
 signal respawn_requested
+signal edit_controls_requested
 
 var _panel: PanelContainer
 var _content: VBoxContainer
@@ -250,8 +251,28 @@ func _render_settings() -> void:
 	_add_line("Audio, Graphics & Touch Controls", Color(0.7, 0.9, 1.0), 18)
 	_content.add_child(_slider_row("Music", GameState.music_volume, func(v: float) -> void: GameState.music_volume = v; GameState.settings_changed.emit()))
 	_content.add_child(_slider_row("SFX", GameState.sfx_volume, func(v: float) -> void: GameState.sfx_volume = v; GameState.settings_changed.emit()))
-	_content.add_child(_slider_row("Touch Scale", GameState.touch_scale, func(v: float) -> void: GameState.touch_scale = v; GameState.settings_changed.emit(), 0.75, 1.35))
+	_content.add_child(_slider_row("Touch Scale (All)", GameState.touch_scale, func(v: float) -> void: GameState.touch_scale = v; GameState.settings_changed.emit(), 0.65, 1.55))
 	_content.add_child(_slider_row("Touch Opacity", GameState.touch_opacity, func(v: float) -> void: GameState.touch_opacity = v; GameState.settings_changed.emit(), 0.35, 1.0))
+	var ctl_row := HBoxContainer.new()
+	ctl_row.add_theme_constant_override("separation", 10)
+	var b_edit_ctl := Button.new()
+	b_edit_ctl.text = "CUSTOMIZE CONTROLS (DRAG & RESIZE)"
+	b_edit_ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_edit_ctl.pressed.connect(func() -> void:
+		visible = false
+		edit_controls_requested.emit()
+	)
+	ctl_row.add_child(b_edit_ctl)
+	var b_reset_ctl := Button.new()
+	b_reset_ctl.text = "RESET CONTROLS"
+	b_reset_ctl.pressed.connect(func() -> void:
+		GameState.reset_touch_layout()
+		SaveManager.save_game()
+		GameState.notify("Controls Reset to Default", Color(0.75, 0.92, 1.0))
+		_render_tab()
+	)
+	ctl_row.add_child(b_reset_ctl)
+	_content.add_child(ctl_row)
 	var gb := Button.new(); gb.text = "Graphics: %s" % GraphicsManager.preset_name(GameState.graphics_preset)
 	gb.pressed.connect(func() -> void: GraphicsManager.apply_preset((GameState.graphics_preset + 1) % 3); _render_tab())
 	_content.add_child(gb)

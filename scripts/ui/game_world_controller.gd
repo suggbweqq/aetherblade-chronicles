@@ -64,6 +64,10 @@ func _ready() -> void:
 	_menu.connect("resume_requested", func() -> void:
 		_hud.call("set_controls_visible", true)
 	)
+	_menu.connect("edit_controls_requested", func() -> void:
+		_hud.call("set_controls_visible", true)
+		_hud.call("enter_edit_mode")
+	)
 	_menu.connect("respawn_requested", _respawn_at_checkpoint)
 
 	GameState.zone_transition_requested.connect(_transition_to_zone)
@@ -99,7 +103,9 @@ func _register_web_preview_bridge() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		if (event as InputEventKey).keycode == KEY_ESCAPE:
-			if _menu.visible:
+			if bool(_hud.call("is_edit_mode")):
+				_hud.call("exit_edit_mode", true)
+			elif _menu.visible:
 				_menu.call("close_all")
 			else:
 				_hud.call("set_controls_visible", false)

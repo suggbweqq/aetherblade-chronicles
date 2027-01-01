@@ -10,6 +10,8 @@ var sub_text: String = ""
 var accent_color: Color = Color(0.28, 0.78, 0.96)
 var fill_alpha: float = 0.34
 var is_down: bool = false
+var edit_mode: bool = false
+var edit_selected: bool = false
 var _touch_index: int = -1
 var _mouse_down: bool = false
 
@@ -42,6 +44,8 @@ func force_release() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if edit_mode:
+		return # Drag & resize handled cleanly by TouchHUD in edit mode!
 	if event is InputEventScreenTouch:
 		var te := event as InputEventScreenTouch
 		if te.pressed and _touch_index == -1:
@@ -89,6 +93,15 @@ func _draw() -> void:
 	# Crisp rim
 	var rim := Color(1.0, 1.0, 1.0, 0.95) if is_down else Color(accent_color.r, accent_color.g, accent_color.b, 0.92)
 	draw_arc(c, r, 0.0, TAU, 40, rim, 3.2 if is_down else 2.6, true)
+
+	# Edit mode highlight ring (golden for selected button, subtle dashed cyan otherwise)
+	if edit_mode:
+		if edit_selected:
+			draw_arc(c, r + 6.0, 0.0, TAU, 40, Color(1.0, 0.86, 0.28, 0.96), 3.4, true)
+		else:
+			for seg in range(12):
+				var a0 := float(seg) * (TAU / 12.0)
+				draw_arc(c, r + 4.5, a0, a0 + 0.32, 6, Color(0.85, 0.95, 1.0, 0.65), 1.8, true)
 
 	# Typography
 	var font := ThemeDB.fallback_font
