@@ -259,7 +259,7 @@ func _test_organic_glb_models() -> void:
 func _test_pbr_and_postfx_features() -> void:
 	# 1-5: Displacement map, Clearcoat, AO, HDRI sky, Roughness map
 	var gmat := ProceduralTextures.get_ground_material("cave")
-	_assert(gmat.heightmap_enabled and gmat.heightmap_texture != null, "PBR Displacement heightmap enabled")
+	_assert(gmat.heightmap_enabled and gmat.heightmap_texture != null and not gmat.uv1_triplanar, "PBR Displacement heightmap active (no triplanar override)")
 	_assert(gmat.clearcoat_enabled and gmat.clearcoat > 0.1, "PBR Clearcoat enabled on wet cave stone")
 	_assert(gmat.ao_enabled and gmat.ao_texture != null, "PBR Ambient Occlusion map enabled")
 	_assert(gmat.roughness_texture != null, "PBR Roughness map attached")

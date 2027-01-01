@@ -68,18 +68,18 @@ func _build_3d_backdrop() -> void:
 	warm_key.omni_range = 10.0
 	world.add_child(warm_key)
 
-	# Giant luminous moon high in the twilight sky (clean halo left-above Kael!)
+	# Soft glowing crescent/full moon positioned cleanly upper-left clear of Kael's head & trees!
 	var moon := MeshInstance3D.new()
-	var mm := SphereMesh.new(); mm.radius = 3.2; mm.height = 6.4
-	moon.mesh = mm; moon.position = Vector3(2.8, 5.4, -18.5)
-	moon.material_override = ProceduralTextures.get_emissive_material(Color(0.84, 0.94, 1.0), 1.65)
+	var mm := SphereMesh.new(); mm.radius = 2.1; mm.height = 4.2
+	moon.mesh = mm; moon.position = Vector3(-0.6, 5.9, -20.5)
+	moon.material_override = ProceduralTextures.get_emissive_material(Color(0.86, 0.94, 1.0), 0.98)
 	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(moon)
 
-	# Rolling twilight ground & mossy stone altar plinth (NO flat gray void!)
+	# Rolling twilight ground & mossy stone altar plinth (tiled UVs for crisp Displacement & AO!)
 	var ground := MeshInstance3D.new()
-	var gm := BoxMesh.new(); gm.size = Vector3(48.0, 1.0, 32.0)
-	ground.mesh = gm; ground.position = Vector3(0.0, -0.82, -6.0)
+	ground.mesh = ProceduralTextures.make_tiled_box_mesh(Vector3(48.0, 1.0, 32.0), 3.4)
+	ground.position = Vector3(0.0, -0.82, -6.0)
 	ground.material_override = ProceduralTextures.get_ground_material("forest", false)
 	world.add_child(ground)
 

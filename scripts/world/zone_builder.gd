@@ -89,12 +89,12 @@ static func _setup_environment(root: Node3D, zdef: Dictionary) -> void:
 	match theme:
 		"interior": env.adjustment_brightness = 1.04; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.08
 		"forest": env.adjustment_brightness = 1.02; env.adjustment_contrast = 1.07; env.adjustment_saturation = 1.12
-		"cave": env.adjustment_brightness = 1.04; env.adjustment_contrast = 1.12; env.adjustment_saturation = 1.18
-		"ruins": env.adjustment_brightness = 1.02; env.adjustment_contrast = 1.09; env.adjustment_saturation = 1.04
-		"graveyard": env.adjustment_brightness = 1.00; env.adjustment_contrast = 1.12; env.adjustment_saturation = 1.06
+		"cave": env.adjustment_brightness = 1.16; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.16
+		"ruins": env.adjustment_brightness = 1.02; env.adjustment_contrast = 1.08; env.adjustment_saturation = 1.04
+		"graveyard": env.adjustment_brightness = 1.06; env.adjustment_contrast = 1.08; env.adjustment_saturation = 1.06
 		"snow": env.adjustment_brightness = 0.98; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.02
-		"ice_castle": env.adjustment_brightness = 1.00; env.adjustment_contrast = 1.10; env.adjustment_saturation = 1.15
-		"castle": env.adjustment_brightness = 1.04; env.adjustment_contrast = 1.14; env.adjustment_saturation = 1.18
+		"ice_castle": env.adjustment_brightness = 0.98; env.adjustment_contrast = 1.08; env.adjustment_saturation = 1.10
+		"castle": env.adjustment_brightness = 1.10; env.adjustment_contrast = 1.09; env.adjustment_saturation = 1.12
 		"sanctum": env.adjustment_brightness = 1.06; env.adjustment_contrast = 1.12; env.adjustment_saturation = 1.24
 		_: env.adjustment_brightness = 1.02; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.08
 
@@ -127,8 +127,8 @@ static func _add_block(root: Node3D, pos: Vector3, size: Vector3, theme: String,
 	var col := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = size; col.shape = bs
 	body.add_child(col)
 
-	# Main rock/brick/wood slab (ZERO repeating grass band on vertical front face!)
-	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size; m.mesh = bm
+	# Main rock/brick/wood slab with uniform world-space UV tiling for crisp Displacement/Parallax & AO!
+	var m := MeshInstance3D.new(); m.mesh = ProceduralTextures.make_tiled_box_mesh(size, 3.2)
 	m.material_override = ProceduralTextures.get_ground_material(theme, false)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GraphicsManager.shadows_enabled() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(m)
@@ -247,9 +247,9 @@ static func _build_parallax(root: Node3D, theme: String, start_x: float, end_x: 
 		hill.material_override = m_mat; hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(hill)
 
-		# Silhouetted background pines in outdoor forest/snow/graveyard zones!
+		# Silhouetted background pines rooted deep below horizon line (never floating over gaps!)
 		if use_pine and rng.randf() > 0.25:
-			WorldDecor.add_tree(root, Vector3(x + rng.randf_range(-2.0, 2.0), -0.3, 0), rng.randf_range(1.1, 1.55), mid_col.lightened(0.08), -7.2, true)
+			WorldDecor.add_tree(root, Vector3(x + rng.randf_range(-2.0, 2.0), -1.8, 0), rng.randf_range(1.25, 1.72), mid_col.lightened(0.08), -7.2, true)
 		x += rng.randf_range(7.2, 11.2)
 
 
@@ -359,15 +359,15 @@ static func _build_healer_sanctuary(root: Node3D, theme: String, _vfx: VFXManage
 # --- Main Village Hub (5 Exits, Timbered Cottages, Waystone, Sculpted Trees, NPCs!) ---
 
 static func _build_sunvale_hamlet(root: Node3D, theme: String, vfx: VFXManager, proj: Node3D, pick: Node3D) -> Dictionary:
-	_add_block(root, Vector3(14, -2, 0), Vector3(38, 4, 4.6), theme)
-	_add_block(root, Vector3(45, -2, 0), Vector3(26, 4, 4.6), theme)
-	_add_block(root, Vector3(35, 1.4, 0), Vector3(5.2, 0.9, 3.6), theme)
+	_add_block(root, Vector3(12.5, -2, 0), Vector3(35, 4, 4.6), theme)
+	_add_block(root, Vector3(48, -2, 0), Vector3(20, 4, 4.6), theme)
+	_add_block(root, Vector3(34, 1.4, 0), Vector3(6.2, 0.9, 3.6), theme)
 	_add_block(root, Vector3(20, 4.6, 0), Vector3(7.0, 0.85, 3.6), theme)
 	_add_block(root, Vector3(9.5, 6.9, 0), Vector3(5.5, 0.85, 3.6), theme)
 	_add_block(root, Vector3(-5.5, 4, 0), Vector3(3, 16, 5), theme, false)
 	_add_block(root, Vector3(60, 4, 0), Vector3(3, 16, 5), theme, false)
-	_add_water_pool(root, Vector3(35, -1.55, 0), Vector3(10.8, 2.2, 3.8))
-	WorldDecor.add_volumetric_shafts(root, 8.0, 48.0, 11.2, Color(1.0, 0.95, 0.78, 0.11), 4, -22.0, 14.0)
+	_add_water_pool(root, Vector3(34, -0.85, 0), Vector3(8.6, 1.2, 4.2))
+	WorldDecor.add_volumetric_shafts(root, 8.0, 48.0, 11.2, Color(1.0, 0.95, 0.78, 0.14), 4, -22.0, 14.0)
 
 	WorldDecor.add_cottage(root, Vector3(4.0, 0.0, 0), Color(0.68, 0.56, 0.42), Color(0.58, 0.23, 0.18), 5.2, 3.6)
 	WorldDecor.add_cottage(root, Vector3(15.0, 0.0, 0), Color(0.52, 0.52, 0.62), Color(0.28, 0.24, 0.48), 6.2, 4.2)
@@ -412,7 +412,7 @@ static func _build_whispering_caves(root: Node3D, theme: String, vfx: VFXManager
 	WorldDecor.add_stone_arch(root, Vector3(12, 0.0, 0), Color(0.24, 0.34, 0.44), 5.6, 5.4, "cave")
 	WorldDecor.add_stone_arch(root, Vector3(51, 0.0, 0), Color(0.24, 0.34, 0.44), 5.2, 5.2, "cave")
 	WorldDecor.add_ambient_particles(root, Vector3(28, 5, 0), "cave")
-	WorldDecor.add_volumetric_shafts(root, 8.0, 50.0, 10.6, Color(0.38, 0.88, 1.0, 0.13), 4, -18.0, 13.5)
+	WorldDecor.add_volumetric_shafts(root, 8.0, 50.0, 10.6, Color(0.38, 0.88, 1.0, 0.19), 4, -18.0, 13.5)
 	_add_water_pool(root, Vector3(34, -1.52, 0), Vector3(12.2, 0.9, 3.6), Color(0.08, 0.56, 0.78, 0.78), Color(0.56, 0.96, 1.0, 0.95), 1.9, 0.05)
 	WorldProps.add_moving_platform(root, Vector3(18, 0.0, 0), Vector3(18, 3.8, 0), Vector3(4.2, 0.8, 3.4), theme, 0.65)
 	WorldProps.add_hazard(root, Vector3(34, -1.2, 0), Vector3(12, 0.5, 3.2), Color(0.25, 0.82, 1.0), 14.0)
@@ -534,7 +534,7 @@ static func _build_frost_citadel(root: Node3D, theme: String, vfx: VFXManager, p
 		WorldDecor.add_banner(root, Vector3(px, 1.6, 0), Color(0.18, 0.44, 0.72), Color(0.76, 0.94, 1.0), -2.0)
 	WorldDecor.add_stone_arch(root, Vector3(28, 0.0, 0), Color(0.32, 0.56, 0.74), 5.6, 6.0, "ice_castle")
 	WorldDecor.add_ambient_particles(root, Vector3(32, 6, 0), "ice_castle")
-	WorldDecor.add_volumetric_shafts(root, 8.0, 54.0, 10.4, Color(0.68, 0.92, 1.0, 0.14), 5, -20.0, 13.2)
+	WorldDecor.add_volumetric_shafts(root, 8.0, 54.0, 10.4, Color(0.68, 0.92, 1.0, 0.18), 5, -20.0, 13.2)
 	# Mirror-like glossy planar ice reflection strips along the citadel hall floor!
 	var ice_r1 := PlanarWater.create_surface(Vector3(30.0, 0.0, 4.1), Color(0.18, 0.44, 0.66, 0.34), Color(0.80, 0.96, 1.0, 0.88), 0.25, 0.03)
 	ice_r1.position = Vector3(12.0, 0.04, 0.0)
@@ -563,10 +563,11 @@ static func _build_eclipse_keep(root: Node3D, theme: String, vfx: VFXManager, pr
 	for ax in [8, 22, 42, 56]:
 		WorldDecor.add_stone_arch(root, Vector3(ax, 0.0, 0), Color(0.32, 0.2, 0.24), 5.0, 5.8, "castle")
 	for bx in [14, 34, 49]:
-		WorldDecor.add_banner(root, Vector3(bx, 1.8, 0), Color(0.56, 0.12, 0.18), Color(0.92, 0.72, 0.28), -2.2)
 		WorldDecor.add_brazier(root, Vector3(bx, 0.0, -1.4), Color(1.0, 0.42, 0.16), 2.5)
+	for ax in [8, 22, 42, 56]:
+		WorldDecor.add_banner(root, Vector3(ax, 1.8, 0), Color(0.56, 0.12, 0.18), Color(0.92, 0.72, 0.28), -2.2)
 	WorldDecor.add_ambient_particles(root, Vector3(30, 4, 0), "castle")
-	WorldDecor.add_volumetric_shafts(root, 8.0, 52.0, 11.2, Color(1.0, 0.46, 0.22, 0.13), 4, -26.0, 14.0)
+	WorldDecor.add_volumetric_shafts(root, 8.0, 52.0, 11.2, Color(1.0, 0.46, 0.22, 0.18), 4, -26.0, 14.0)
 	WorldProps.add_phase_platform(root, Vector3(28.5, 1.2, 0), Vector3(6.5, 0.9, 3.6))
 	WorldProps.add_hazard(root, Vector3(28.5, -2.5, 0), Vector3(9.0, 0.6, 3.4), Color(1.0, 0.30, 0.12), 18.0)
 
@@ -593,7 +594,7 @@ static func _build_aether_sanctum(root: Node3D, theme: String, vfx: VFXManager, 
 	for cx in [12, 29, 44]:
 		WorldDecor.add_crystal_cluster(root, Vector3(cx, 0.0, -1.7), Color(0.76, 0.44, 0.98), -1.7, 1.2)
 	WorldDecor.add_ambient_particles(root, Vector3(26, 6, 0), "sanctum")
-	WorldDecor.add_volumetric_shafts(root, 10.0, 44.0, 11.8, Color(0.88, 0.62, 1.0, 0.14), 5, -16.0, 14.8)
+	WorldDecor.add_volumetric_shafts(root, 10.0, 44.0, 11.8, Color(0.88, 0.62, 1.0, 0.19), 5, -16.0, 14.8)
 	WorldProps.add_phase_platform(root, Vector3(18, 3.4, 0), Vector3(6.5, 0.9, 3.6))
 	WorldProps.add_phase_platform(root, Vector3(34, 3.4, 0), Vector3(6.5, 0.9, 3.6))
 	_add_lamp(root, Vector3(17.5, 0.0, -1.4), Color(0.86, 0.58, 1.0), 2.5, 16.0)

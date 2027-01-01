@@ -153,8 +153,8 @@ static func get_ground_material(theme: String, _is_top: bool = false) -> Standar
 		mat.clearcoat = cc
 		mat.clearcoat_roughness = float(p["cc_rough"])
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3(0.32, 0.32, 0.32)
+	mat.uv1_triplanar = false # Required so Godot executes real deep-parallax Displacement Mapping!
+	mat.uv1_scale = Vector3(1.0, 1.0, 1.0)
 	if float(p["emit_e"]) > 0.0:
 		mat.emission_enabled = true
 		mat.emission = p["emit"]
@@ -190,9 +190,38 @@ static func get_cap_material(theme: String) -> StandardMaterial3D:
 	return mat
 
 
+static func make_tiled_box_mesh(size: Vector3, tile_m: float = 3.2) -> ArrayMesh:
+	# Generates a BoxMesh with uniform world-space UV tiling per face so Displacement/Parallax & AO stay razor-sharp with ZERO stretching or triplanar conflict!
+	var bm := BoxMesh.new()
+	bm.size = size
+	var arr := bm.get_mesh_arrays()
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var out_uvs := PackedVector2Array()
+	out_uvs.resize(uvs.size())
+	var inv_t := 1.0 / maxf(0.5, tile_m)
+	for i in range(verts.size()):
+		var v := verts[i]
+		var n := norms[i]
+		var ax := absf(n.x)
+		var ay := absf(n.y)
+		var az := absf(n.z)
+		if ay >= ax and ay >= az:
+			out_uvs[i] = Vector2((v.x + size.x * 0.5) * inv_t, (v.z + size.z * 0.5) * inv_t)
+		elif ax >= az:
+			out_uvs[i] = Vector2((v.z + size.z * 0.5) * inv_t, (size.y * 0.5 - v.y) * inv_t)
+		else:
+			out_uvs[i] = Vector2((v.x + size.x * 0.5) * inv_t, (size.y * 0.5 - v.y) * inv_t)
+	arr[Mesh.ARRAY_TEX_UV] = out_uvs
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+
 static func get_hdri_sky_texture(theme: String, top_col: Color, bot_col: Color, sun_col: Color) -> ImageTexture:
-	# Equirectangular 256x128 panoramic HDR-style sky (sun/moon glow, stars, atmospheric clouds, nebula!)
-	var key := "hdri_sky_%s_%s_%s" % [theme, top_col.to_html(), bot_col.to_html()]
+	# Equirectangular 256x128 panoramic HDR-style sky (off-axis atmospheric glow, stars, clouds, nebula)
+	var key := "hdri_sky_v2_%s_%s_%s" % [theme, top_col.to_html(), bot_col.to_html()]
 	if _cache.has(key):
 		return _cache[key]
 	var w := 256
@@ -201,9 +230,9 @@ static func get_hdri_sky_texture(theme: String, top_col: Color, bot_col: Color, 
 	var is_night := theme in ["cave", "graveyard", "castle", "sanctum", "interior"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = theme.hash() + 777
-	# Sun/moon sky angle
-	var sun_u := 0.56
-	var sun_v := 0.30
+	# Place celestial glow high & off-center so it never creates a bullseye behind the hero or 3D eclipse!
+	var sun_u := 0.24
+	var sun_v := 0.17
 	for y in range(h):
 		var v := float(y) / float(h - 1) # 0=zenith, 0.5=horizon, 1=nadir
 		for x in range(w):
@@ -214,26 +243,26 @@ static func get_hdri_sky_texture(theme: String, top_col: Color, bot_col: Color, 
 				col = top_col.lerp(bot_col, ht)
 				# Atmospheric horizon scatter band
 				var scat := exp(-pow((v - 0.50) * 14.0, 2.0))
-				col = col.lerp(sun_col.lightened(0.25), scat * (0.28 if is_night else 0.48))
+				col = col.lerp(sun_col.lightened(0.25), scat * (0.24 if is_night else 0.44))
 				# Soft panoramic cloud bands (or cosmic nebula in sanctum!)
 				var cloud := sin(u * TAU * 4.0 + v * 10.0) * sin(u * TAU * 7.0 - v * 6.0)
 				if cloud > 0.25 and v < 0.48:
-					var ct := (cloud - 0.25) * 0.32
+					var ct := (cloud - 0.25) * 0.30
 					if theme == "sanctum":
-						col = col.lerp(Color(0.68, 0.34, 0.96), ct * 1.4)
+						col = col.lerp(Color(0.68, 0.34, 0.96), ct * 1.3)
 					elif theme == "castle":
-						col = col.lerp(Color(0.86, 0.28, 0.18), ct * 1.2)
+						col = col.lerp(Color(0.86, 0.28, 0.18), ct * 1.1)
 					else:
 						col = col.lerp(bot_col.lightened(0.32), ct)
-				# Crisp sun/moon halo bloom
+				# Subtle broad sky ambient glow (never a harsh dot behind the camera sightline)
 				var du := minf(absf(u - sun_u), 1.0 - absf(u - sun_u))
 				var dv := v - sun_v
 				var d := Vector2(du * 2.0, dv).length()
-				var halo := exp(-d * d * 28.0) * (0.55 if is_night else 0.72)
-				col = col.lerp(sun_col.lightened(0.45), clampf(halo, 0.0, 0.85))
+				var halo := exp(-d * d * 12.0) * (0.22 if is_night else 0.34)
+				col = col.lerp(sun_col.lightened(0.35), clampf(halo, 0.0, 0.42))
 				# Subtle stars in night/cosmic skies
 				if is_night and v < 0.44 and rng.randf() > 0.992:
-					col = col.lerp(Color(0.95, 0.97, 1.0), rng.randf_range(0.55, 0.95))
+					col = col.lerp(Color(0.95, 0.97, 1.0), rng.randf_range(0.50, 0.88))
 			else:
 				var gt := clampf((v - 0.52) / 0.48, 0.0, 1.0)
 				col = bot_col.darkened(0.18).lerp(top_col.darkened(0.58), gt)

@@ -77,13 +77,13 @@ func apply_biome_grade(theme: String) -> void:
 	match theme:
 		"interior": tint = Color(1.05, 0.98, 0.90); vig = 0.28; cont = 1.06
 		"forest": tint = Color(0.98, 1.03, 0.98); vig = 0.18; cont = 1.04
-		"cave": tint = Color(0.90, 0.98, 1.08); vig = 0.34; cont = 1.08
-		"ruins": tint = Color(1.02, 1.02, 0.94); vig = 0.24; cont = 1.06
-		"graveyard": tint = Color(0.94, 0.92, 1.08); vig = 0.36; cont = 1.10
+		"cave": tint = Color(0.92, 0.99, 1.08); vig = 0.22; cont = 1.04
+		"ruins": tint = Color(1.02, 1.02, 0.94); vig = 0.22; cont = 1.05
+		"graveyard": tint = Color(0.94, 0.92, 1.08); vig = 0.26; cont = 1.07
 		"snow": tint = Color(0.94, 0.99, 1.06); vig = 0.16; cont = 1.03
-		"ice_castle": tint = Color(0.88, 0.97, 1.08); vig = 0.26; cont = 1.07
-		"castle": tint = Color(1.08, 0.92, 0.88); vig = 0.38; cont = 1.10
-		"sanctum": tint = Color(1.0, 0.92, 1.10); vig = 0.34; cont = 1.10
+		"ice_castle": tint = Color(0.88, 0.97, 1.08); vig = 0.20; cont = 1.05
+		"castle": tint = Color(1.08, 0.93, 0.90); vig = 0.28; cont = 1.06
+		"sanctum": tint = Color(1.0, 0.94, 1.08); vig = 0.26; cont = 1.07
 	_mat.set_shader_parameter("grade_tint", tint)
 	_mat.set_shader_parameter("vignette_strength", vig)
 	_mat.set_shader_parameter("contrast_boost", cont)

@@ -136,14 +136,14 @@ static func add_stone_arch(parent: Node3D, pos: Vector3, _col: Color = Color(0.3
 	root.position = Vector3(pos.x, pos.y, -1.8)
 	var mat := ProceduralTextures.get_ground_material(theme, false)
 	for sx in [-width * 0.5, width * 0.5]:
-		var p := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.84, height, 1.06)
-		p.mesh = pb; p.position = Vector3(sx, height * 0.5, 0); p.material_override = mat; root.add_child(p)
-		var base := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1.16, 0.45, 1.36)
-		base.mesh = bm; base.position = Vector3(sx, 0.22, 0); base.material_override = mat; root.add_child(base)
-		var cap := MeshInstance3D.new(); var cpm := BoxMesh.new(); cpm.size = Vector3(1.08, 0.34, 1.28)
-		cap.mesh = cpm; cap.position = Vector3(sx, height - 0.14, 0); cap.material_override = mat; root.add_child(cap)
-	var top := MeshInstance3D.new(); var tb := BoxMesh.new(); tb.size = Vector3(width + 1.45, 0.85, 1.32)
-	top.mesh = tb; top.position = Vector3(0, height + 0.38, 0); top.material_override = mat; root.add_child(top)
+		var p := MeshInstance3D.new(); p.mesh = ProceduralTextures.make_tiled_box_mesh(Vector3(0.84, height, 1.06), 2.8)
+		p.position = Vector3(sx, height * 0.5, 0); p.material_override = mat; root.add_child(p)
+		var base := MeshInstance3D.new(); base.mesh = ProceduralTextures.make_tiled_box_mesh(Vector3(1.16, 0.45, 1.36), 2.8)
+		base.position = Vector3(sx, 0.22, 0); base.material_override = mat; root.add_child(base)
+		var cap := MeshInstance3D.new(); cap.mesh = ProceduralTextures.make_tiled_box_mesh(Vector3(1.08, 0.34, 1.28), 2.8)
+		cap.position = Vector3(sx, height - 0.14, 0); cap.material_override = mat; root.add_child(cap)
+	var top := MeshInstance3D.new(); top.mesh = ProceduralTextures.make_tiled_box_mesh(Vector3(width + 1.45, 0.85, 1.32), 2.8)
+	top.position = Vector3(0, height + 0.38, 0); top.material_override = mat; root.add_child(top)
 	parent.add_child(root)
 
 
@@ -173,7 +173,7 @@ static func add_banner(parent: Node3D, pos: Vector3, color: Color = Color(0.68, 
 
 static func add_crystal_cluster(parent: Node3D, pos: Vector3, color: Color = Color(0.35, 0.88, 1.0), z_off: float = -1.6, scale_v: float = 1.0) -> void:
 	var root := Node3D.new(); root.position = Vector3(pos.x, pos.y, z_off); root.scale = Vector3.ONE * scale_v
-	var mat := ProceduralTextures.get_emissive_material(color, 1.15, 0.92)
+	var mat := ProceduralTextures.get_emissive_material(color, 0.72, 0.90)
 	for cfg in [[0.0, 1.55, 0.0, 0.32], [0.44, 1.02, -0.28, 0.24], [-0.42, 1.18, 0.25, 0.26], [0.18, 0.72, 0.14, 0.19]]:
 		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.02; cm.bottom_radius = cfg[3]; cm.height = cfg[1]; cm.radial_segments = 6
 		m.mesh = cm; m.position = Vector3(cfg[0], cfg[1] * 0.48, 0); m.rotation.z = cfg[2]
