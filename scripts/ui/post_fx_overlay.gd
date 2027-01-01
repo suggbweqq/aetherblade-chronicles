@@ -39,10 +39,14 @@ void fragment() {
 }
 """
 
+static var _cached_shader: Shader = null
+
 var _rect: ColorRect
 var _mat: ShaderMaterial
 var _player: Node3D = null
 var _pulse_blur: float = 0.0
+var _last_blur_dir: Vector2 = Vector2.ZERO
+var _last_blur_str: float = -1.0
 
 
 func _ready() -> void:
@@ -51,10 +55,11 @@ func _ready() -> void:
 	_rect.name = "PostFXRect"
 	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sh := Shader.new()
-	sh.code = POST_SHADER
+	if _cached_shader == null:
+		_cached_shader = Shader.new()
+		_cached_shader.code = POST_SHADER
 	_mat = ShaderMaterial.new()
-	_mat.shader = sh
+	_mat.shader = _cached_shader
 	_rect.material = _mat
 	add_child(_rect)
 	apply_biome_grade("forest")
@@ -93,10 +98,12 @@ func _process(delta: float) -> void:
 	if _mat == null:
 		return
 	var enabled := GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM
-	_rect.visible = enabled
+	if _rect.visible != enabled:
+		_rect.visible = enabled
 	if not enabled:
 		return
-	_pulse_blur = maxf(0.0, _pulse_blur - delta * 0.055)
+	if _pulse_blur > 0.0:
+		_pulse_blur = maxf(0.0, _pulse_blur - delta * 0.055)
 	var b_dir := Vector2(1.0, 0.0)
 	var b_str := _pulse_blur
 	if _player != null and is_instance_valid(_player) and "velocity" in _player:
@@ -105,5 +112,8 @@ func _process(delta: float) -> void:
 		if spd > 10.5:
 			b_dir = Vector2(vel.x, -vel.y).normalized()
 			b_str = maxf(b_str, clampf((spd - 10.5) * 0.00055, 0.0, 0.008))
-	_mat.set_shader_parameter("blur_dir", b_dir)
-	_mat.set_shader_parameter("blur_strength", b_str)
+	if absf(b_str - _last_blur_str) > 0.0002 or (b_str > 0.002 and b_dir.distance_squared_to(_last_blur_dir) > 0.01):
+		_last_blur_str = b_str
+		_last_blur_dir = b_dir
+		_mat.set_shader_parameter("blur_dir", b_dir)
+		_mat.set_shader_parameter("blur_strength", b_str)

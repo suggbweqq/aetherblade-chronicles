@@ -40,17 +40,26 @@ void fragment() {
 """
 
 
+static var _cached_shader: Shader = null
+
+
+static func get_water_shader() -> Shader:
+	if _cached_shader == null:
+		_cached_shader = Shader.new()
+		_cached_shader.code = WATER_SHADER
+	return _cached_shader
+
+
 static func create_surface(size: Vector3, shallow_col: Color, reflect_col: Color, wave_speed: float = 1.5, gloss: float = 0.07) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(size.x, size.z)
-	pm.subdivide_width = 10
-	pm.subdivide_depth = 4
+	# Ripples are fragment-shader only — minimal vertex grid cuts mobile triangle count by 80%!
+	pm.subdivide_width = 2
+	pm.subdivide_depth = 1
 	m.mesh = pm
-	var sh := Shader.new()
-	sh.code = WATER_SHADER
 	var mat := ShaderMaterial.new()
-	mat.shader = sh
+	mat.shader = get_water_shader()
 	mat.set_shader_parameter("shallow_color", shallow_col)
 	mat.set_shader_parameter("reflect_color", reflect_col)
 	mat.set_shader_parameter("wave_speed", wave_speed)

@@ -19,6 +19,12 @@ var origin_pos: Vector3 = Vector3.ZERO
 var caster: Node3D = null
 var vfx: VFXManager = null
 
+static var _shape_bolt: SphereShape3D = null
+static var _shape_bomb: SphereShape3D = null
+static var _mesh_bolt: SphereMesh = null
+static var _mesh_bomb: SphereMesh = null
+static var _mesh_beam: CylinderMesh = null
+
 var _age: float = 0.0
 var _done: bool = false
 var _mesh: MeshInstance3D = null
@@ -51,28 +57,26 @@ func _ready() -> void:
 	monitorable = false
 
 	var col := CollisionShape3D.new()
-	var sph := SphereShape3D.new()
-	sph.radius = 0.42 if spell_type != "cinder_bomb" else 0.36
-	col.shape = sph
+	if _shape_bolt == null:
+		_shape_bolt = SphereShape3D.new(); _shape_bolt.radius = 0.42
+		_shape_bomb = SphereShape3D.new(); _shape_bomb.radius = 0.36
+		_mesh_bolt = SphereMesh.new(); _mesh_bolt.radius = 0.28; _mesh_bolt.height = 0.56; _mesh_bolt.radial_segments = 12; _mesh_bolt.rings = 8
+		_mesh_bomb = SphereMesh.new(); _mesh_bomb.radius = 0.34; _mesh_bomb.height = 0.68; _mesh_bomb.radial_segments = 12; _mesh_bomb.rings = 8
+		_mesh_beam = CylinderMesh.new(); _mesh_beam.top_radius = 0.07; _mesh_beam.bottom_radius = 0.07; _mesh_beam.height = 1.0; _mesh_beam.radial_segments = 8
+	col.shape = _shape_bolt if spell_type != "cinder_bomb" else _shape_bomb
 	add_child(col)
 
 	_mesh = MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.28 if spell_type != "cinder_bomb" else 0.34
-	sm.height = sm.radius * 2.0
-	_mesh.mesh = sm
+	_mesh.mesh = _mesh_bolt if spell_type != "cinder_bomb" else _mesh_bomb
 	_mesh.material_override = ProceduralTextures.get_emissive_material(_color, 2.3)
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh)
 
 	if spell_type == "zephyr_grasp":
 		_beam = MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.07
-		cyl.bottom_radius = 0.07
-		cyl.height = 1.0
-		_beam.mesh = cyl
+		_beam.mesh = _mesh_beam
 		_beam.material_override = ProceduralTextures.get_emissive_material(_color, 2.0, 0.85)
+		_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_beam)
 
 	body_entered.connect(_on_body_entered)

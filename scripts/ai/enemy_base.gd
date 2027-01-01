@@ -26,6 +26,12 @@ var vfx: VFXManager = null
 var projectiles_parent: Node3D = null
 var pickups_parent: Node3D = null
 
+static var _shared_eye_mesh: SphereMesh = null
+static var _shared_hp_bg_mesh: BoxMesh = null
+static var _shared_hp_fill_mesh: BoxMesh = null
+static var _shared_cap_std: CapsuleShape3D = null
+static var _shared_cap_knight: CapsuleShape3D = null
+
 var _state_timer: float = 0.0
 var _attack_cooldown: float = 0.0
 var _hurt_timer: float = 0.0
@@ -73,11 +79,15 @@ func _ready() -> void:
 	home_pos = global_position
 	hp = max_hp
 
+	if _shared_cap_std == null:
+		_shared_cap_std = CapsuleShape3D.new(); _shared_cap_std.radius = 0.44; _shared_cap_std.height = 1.45
+		_shared_cap_knight = CapsuleShape3D.new(); _shared_cap_knight.radius = 0.5; _shared_cap_knight.height = 1.85
+		_shared_eye_mesh = SphereMesh.new(); _shared_eye_mesh.radius = 0.05; _shared_eye_mesh.height = 0.10; _shared_eye_mesh.radial_segments = 8; _shared_eye_mesh.rings = 4
+		_shared_hp_bg_mesh = BoxMesh.new(); _shared_hp_bg_mesh.size = Vector3(1.1, 0.12, 0.04)
+		_shared_hp_fill_mesh = BoxMesh.new(); _shared_hp_fill_mesh.size = Vector3(1.04, 0.08, 0.05)
+
 	var col := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.44 if archetype != "hollow_knight" else 0.5
-	cap.height = 1.45 if archetype != "hollow_knight" else 1.85
-	col.shape = cap
+	col.shape = _shared_cap_std if archetype != "hollow_knight" else _shared_cap_knight
 	col.position = Vector3(0.0, 0.78 if archetype != "hollow_knight" else 0.96, 0.0)
 	add_child(col)
 
@@ -121,27 +131,27 @@ func _build_visuals() -> void:
 	_eye_mat = ProceduralTextures.get_emissive_material(eye_col, 2.0)
 	if archetype == "gloom_bat":
 		for ex in [-0.10, 0.10]:
-			var eye := MeshInstance3D.new(); var es := SphereMesh.new(); es.radius = 0.048; es.height = 0.096
-			eye.mesh = es; eye.position = Vector3(ex, 0.98, 0.25); eye.material_override = _eye_mat
+			var eye := MeshInstance3D.new(); eye.mesh = _shared_eye_mesh
+			eye.position = Vector3(ex, 0.98, 0.25); eye.material_override = _eye_mat
+			eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_visual_root.add_child(eye)
 	else:
 		for ez in [-0.10, 0.10]:
-			var eye := MeshInstance3D.new(); var es := SphereMesh.new(); es.radius = 0.05; es.height = 0.10
-			eye.mesh = es; eye.position = Vector3(eye_x, eye_y, ez); eye.material_override = _eye_mat
+			var eye := MeshInstance3D.new(); eye.mesh = _shared_eye_mesh
+			eye.position = Vector3(eye_x, eye_y, ez); eye.material_override = _eye_mat
+			eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_visual_root.add_child(eye)
 
-	# Floating minimal HP bar
+	# Floating minimal HP bar (shared BoxMesh across all enemies)
 	var bar_bg := MeshInstance3D.new()
-	var bgm := BoxMesh.new(); bgm.size = Vector3(1.1, 0.12, 0.04)
-	bar_bg.mesh = bgm
+	bar_bg.mesh = _shared_hp_bg_mesh
 	bar_bg.position = Vector3(0, 1.95 if archetype == "hollow_knight" else 1.55, 0)
 	bar_bg.material_override = ProceduralTextures.get_simple_material(Color(0.08, 0.08, 0.12))
 	bar_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(bar_bg)
 
 	_hp_bar_fill = MeshInstance3D.new()
-	var fm := BoxMesh.new(); fm.size = Vector3(1.04, 0.08, 0.05)
-	_hp_bar_fill.mesh = fm
+	_hp_bar_fill.mesh = _shared_hp_fill_mesh
 	_hp_bar_fill.position = Vector3(0, 1.95 if archetype == "hollow_knight" else 1.55, 0.02)
 	_hp_bar_fill.material_override = ProceduralTextures.get_emissive_material(Color(1.0, 0.32, 0.34), 1.2)
 	_hp_bar_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -285,10 +295,13 @@ func _begin_attack(dx: float) -> void:
 
 
 func _find_player() -> Node3D:
+	if _player_ref != null and is_instance_valid(_player_ref):
+		return _player_ref
 	var ps := get_tree().get_nodes_in_group("player")
 	if ps.is_empty():
 		return null
-	return ps[0] as Node3D
+	_player_ref = ps[0] as Node3D
+	return _player_ref
 
 
 func receive_damage(payload: Dictionary) -> float:

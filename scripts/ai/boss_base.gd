@@ -38,6 +38,7 @@ var _flash_on: bool = false
 var _shield_mesh: MeshInstance3D
 var _boss_aura: MeshInstance3D
 var _hitbox: Hitbox3D
+var _player_ref: Node3D = null
 
 
 func setup(p_id: String, p_arena_center: Vector3) -> void:
@@ -125,9 +126,10 @@ func _build_visuals() -> void:
 	_visual_root.add_child(core)
 
 	_shield_mesh = MeshInstance3D.new()
-	var sm := SphereMesh.new(); sm.radius = 2.05; sm.height = 4.1
+	var sm := SphereMesh.new(); sm.radius = 2.05; sm.height = 4.1; sm.radial_segments = 16; sm.rings = 10
 	_shield_mesh.mesh = sm; _shield_mesh.position = Vector3(0, 1.65, 0)
 	_shield_mesh.material_override = ProceduralTextures.get_emissive_material(eye_col, 1.1, 0.24)
+	_shield_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shield_mesh.visible = false
 	add_child(_shield_mesh)
 
@@ -173,10 +175,12 @@ func _physics_process(delta: float) -> void:
 	_visual_root.rotation.y += _spin_speed * delta
 	_spin_speed = move_toward(_spin_speed, 0.0, delta * 9.0)
 
-	var players := get_tree().get_nodes_in_group("player")
-	if players.is_empty():
-		return
-	var player := players[0] as Node3D
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		var players := get_tree().get_nodes_in_group("player")
+		if players.is_empty():
+			return
+		_player_ref = players[0] as Node3D
+	var player := _player_ref
 	var dist := global_position.distance_to(player.global_position)
 	if not active_fight:
 		if dist < 13.5:

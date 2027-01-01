@@ -7,10 +7,13 @@ var _label_pool: ObjectPool
 var _ring_pool: ObjectPool
 var _spark_mesh: QuadMesh
 var _ring_mesh: TorusMesh
+var _spark_mat_cache: Dictionary = {}
+var _ring_mat_cache: Dictionary = {}
 var _active_fx: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	set_process(false) # Idle-sleep: zero CPU cost when no VFX are playing!
 	_spark_mesh = QuadMesh.new()
 	_spark_mesh.size = Vector2(0.32, 0.32)
 
@@ -61,6 +64,9 @@ func _make_label() -> Node3D:
 
 
 func _process(delta: float) -> void:
+	if _active_fx.is_empty():
+		set_process(false)
+		return
 	var i := _active_fx.size() - 1
 	while i >= 0:
 		var fx: Dictionary = _active_fx[i]
@@ -90,10 +96,14 @@ func _process(delta: float) -> void:
 				node.position += Vector3(0.0, 1.55 * delta, 0.0)
 				(node as Label3D).modulate.a = 1.0 - t * t
 		i -= 1
+	if _active_fx.is_empty():
+		set_process(false)
 
 
-func spawn_burst(pos: Vector3, color: Color, count: int = 8, speed: float = 6.5, grav: float = 14.0, size: float = 1.0) -> void:
-	var actual := maxi(2, int(round(float(count) * GraphicsManager.particles_multiplier())))
+func _get_spark_mat(color: Color) -> StandardMaterial3D:
+	var key := color.to_html(false)
+	if _spark_mat_cache.has(key):
+		return _spark_mat_cache[key]
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = ProceduralTextures.get_glow_dot_texture()
 	mat.albedo_color = Color(color.r, color.g, color.b, 0.95)
@@ -101,6 +111,13 @@ func spawn_burst(pos: Vector3, color: Color, count: int = 8, speed: float = 6.5,
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_spark_mat_cache[key] = mat
+	return mat
+
+
+func spawn_burst(pos: Vector3, color: Color, count: int = 8, speed: float = 6.5, grav: float = 14.0, size: float = 1.0) -> void:
+	var actual := maxi(2, int(round(float(count) * GraphicsManager.particles_multiplier())))
+	var mat := _get_spark_mat(color)
 	for i in range(actual):
 		var sp := _spark_pool.acquire() as MeshInstance3D
 		if sp == null:
@@ -112,24 +129,28 @@ func spawn_burst(pos: Vector3, color: Color, count: int = 8, speed: float = 6.5,
 		var spd := randf_range(speed * 0.4, speed)
 		var vel := Vector3(cos(ang) * spd, absf(sin(ang)) * spd + 1.4, randf_range(-1.5, 1.5))
 		_active_fx.append({"kind": "spark", "node": sp, "pool": _spark_pool, "life": 0.0, "dur": randf_range(0.24, 0.46), "vel": vel, "grav": grav, "scale0": size})
+	set_process(true)
 
 
 func spawn_ring(pos: Vector3, color: Color, end_scale: float = 2.4, duration: float = 0.28, vertical: bool = false) -> void:
 	var r := _ring_pool.acquire() as MeshInstance3D
 	if r == null:
 		return
-	var mat := StandardMaterial3D.new()
+	var mat := r.material_override as StandardMaterial3D
+	if mat == null:
+		mat = StandardMaterial3D.new()
+		mat.emission_enabled = true
+		mat.emission_energy_multiplier = 2.2
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		r.material_override = mat
 	mat.albedo_color = Color(color.r, color.g, color.b, 0.85)
-	mat.emission_enabled = true
 	mat.emission = color
-	mat.emission_energy_multiplier = 2.2
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	r.material_override = mat
 	r.position = pos
 	r.rotation = Vector3(0.0, 0.0, 0.0) if vertical else Vector3(PI * 0.5, 0.0, 0.0)
 	r.scale = Vector3.ONE * 0.4
 	_active_fx.append({"kind": "ring", "node": r, "pool": _ring_pool, "life": 0.0, "dur": duration, "scale1": end_scale})
+	set_process(true)
 
 
 func spawn_damage_text(pos: Vector3, text: String, color: Color = Color(1.0, 0.92, 0.35), scale_mult: float = 1.0) -> void:
@@ -141,10 +162,12 @@ func spawn_damage_text(pos: Vector3, text: String, color: Color = Color(1.0, 0.9
 	l.position = pos + Vector3(randf_range(-0.3, 0.3), 1.45, 0.5)
 	l.scale = Vector3.ONE * scale_mult
 	_active_fx.append({"kind": "label", "node": l, "pool": _label_pool, "life": 0.0, "dur": 0.72})
+	set_process(true)
 
 
 func clear_all() -> void:
 	_active_fx.clear()
+	set_process(false)
 	_spark_pool.release_all()
 	_ring_pool.release_all()
 	_label_pool.release_all()

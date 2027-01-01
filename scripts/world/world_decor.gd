@@ -177,7 +177,7 @@ static func add_crystal_cluster(parent: Node3D, pos: Vector3, color: Color = Col
 	for cfg in [[0.0, 1.55, 0.0, 0.32], [0.44, 1.02, -0.28, 0.24], [-0.42, 1.18, 0.25, 0.26], [0.18, 0.72, 0.14, 0.19]]:
 		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.02; cm.bottom_radius = cfg[3]; cm.height = cfg[1]; cm.radial_segments = 6
 		m.mesh = cm; m.position = Vector3(cfg[0], cfg[1] * 0.48, 0); m.rotation.z = cfg[2]
-		m.material_override = mat; root.add_child(m)
+		m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(m)
 	parent.add_child(root)
 
 
@@ -189,7 +189,7 @@ static func add_icicles(parent: Node3D, pos: Vector3, span: float = 10.0, color:
 		var h := rng.randf_range(0.75, 2.2)
 		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = rng.randf_range(0.18, 0.34); cm.bottom_radius = 0.02; cm.height = h; cm.radial_segments = 6
 		m.mesh = cm; m.position = Vector3(x, pos.y - h * 0.5, rng.randf_range(-1.6, -0.5))
-		m.material_override = mat; parent.add_child(m)
+		m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(m)
 		x += rng.randf_range(0.85, 1.65)
 
 
@@ -199,14 +199,14 @@ static func add_stalactites(parent: Node3D, start_x: float, end_x: float, ceil_y
 	var span := (end_x - start_x) + 12.0
 	var roof := MeshInstance3D.new(); var rbm := BoxMesh.new(); rbm.size = Vector3(span, 3.6, 8.5)
 	roof.mesh = rbm; roof.position = Vector3((start_x + end_x) * 0.5, ceil_y + 1.4, -1.6)
-	roof.material_override = rock_mat; parent.add_child(roof)
+	roof.material_override = rock_mat; roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(roof)
 	var rng := RandomNumberGenerator.new(); rng.seed = int(start_x * 19 + end_x * 5)
 	var x := start_x
 	while x <= end_x:
 		var h := rng.randf_range(1.6, 4.0)
-		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = rng.randf_range(0.65, 1.35); cm.bottom_radius = 0.08; cm.height = h; cm.radial_segments = 7
+		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = rng.randf_range(0.65, 1.35); cm.bottom_radius = 0.08; cm.height = h; cm.radial_segments = 6
 		m.mesh = cm; m.position = Vector3(x, ceil_y - h * 0.5, rng.randf_range(-2.6, -0.8))
-		m.material_override = rock_mat; parent.add_child(m)
+		m.material_override = rock_mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(m)
 		x += rng.randf_range(2.6, 4.4)
 
 
@@ -322,13 +322,19 @@ void fragment() {
 """
 
 
+static var _cached_shaft_shader: Shader = null
+static var _cached_quad_mote: QuadMesh = null
+static var _cached_quad_mist: QuadMesh = null
+
+
 static func add_volumetric_shafts(parent: Node3D, start_x: float, end_x: float, y_top: float, color: Color, count: int = 4, angle_deg: float = -24.0, height: float = 12.5) -> void:
 	if GraphicsManager.current_preset == GraphicsManager.PRESET_LOW or count <= 0:
 		return
-	var sh := Shader.new()
-	sh.code = VOLUMETRIC_SHAFT_SHADER
+	if _cached_shaft_shader == null:
+		_cached_shaft_shader = Shader.new()
+		_cached_shaft_shader.code = VOLUMETRIC_SHAFT_SHADER
 	var mat := ShaderMaterial.new()
-	mat.shader = sh
+	mat.shader = _cached_shaft_shader
 	mat.set_shader_parameter("shaft_color", color)
 	mat.set_shader_parameter("speed", 0.52)
 
@@ -375,14 +381,16 @@ static func add_ambient_particles(parent: Node3D, center: Vector3, theme: String
 			mist_col = Color(1.0, 0.78, 0.46, 0.05); mist_grav = Vector3(0.06, 0.12, 0.0)
 
 	# Layer 1: Primary crisp glowing biome motes / embers / snow / fireflies
+	if _cached_quad_mote == null:
+		_cached_quad_mote = QuadMesh.new(); _cached_quad_mote.size = Vector2(0.24, 0.24)
+		_cached_quad_mist = QuadMesh.new(); _cached_quad_mist.size = Vector2(1.5, 1.5)
 	var cp := CPUParticles3D.new()
 	cp.position = center
 	cp.amount = int(round(52.0 * mult))
 	cp.lifetime = 5.4
 	cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	cp.emission_box_extents = Vector3(28.0, 9.5, 6.0)
-	var qm := QuadMesh.new(); qm.size = Vector2(0.24, 0.24)
-	cp.mesh = qm
+	cp.mesh = _cached_quad_mote
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = ProceduralTextures.get_glow_dot_texture()
 	mat.albedo_color = col
@@ -407,8 +415,7 @@ static func add_ambient_particles(parent: Node3D, center: Vector3, theme: String
 		mist.lifetime = 8.4
 		mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 		mist.emission_box_extents = Vector3(30.0, 6.5, 2.5)
-		var qm2 := QuadMesh.new(); qm2.size = Vector2(1.5, 1.5)
-		mist.mesh = qm2
+		mist.mesh = _cached_quad_mist
 		var mat2 := StandardMaterial3D.new()
 		mat2.albedo_texture = ProceduralTextures.get_glow_dot_texture()
 		mat2.albedo_color = mist_col
