@@ -86,6 +86,9 @@ func _load_zone(zone_id: String, spawn_id: String) -> void:
 		c.queue_free()
 	_vfx.clear_all()
 	GameState.set_phase_mode(false)
+	if GameState.has_meta("nearby_interact"):
+		GameState.remove_meta("nearby_interact")
+		GameState.remove_meta("nearby_label")
 	GameState.boss_bar_changed.emit(false, "", 0.0, 1.0, 1)
 
 	GameState.current_zone = zone_id

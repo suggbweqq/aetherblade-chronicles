@@ -34,6 +34,41 @@ static func add_checkpoint(parent: Node3D, pos: Vector3, zone_id: String, spawn_
 	return a
 
 
+static func add_door_portal(parent: Node3D, pos: Vector3, target_zone: String, target_spawn: String, label_text: String) -> Area3D:
+	var a := Area3D.new()
+	a.position = Vector3(pos.x, pos.y, 0.0)
+	a.collision_layer = 32; a.collision_mask = 2
+	var col := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(2.4, 3.0, 2.0); col.shape = bs; col.position.y = 1.4
+	a.add_child(col)
+
+	var frame := MeshInstance3D.new(); var fm := BoxMesh.new(); fm.size = Vector3(1.5, 2.3, 0.28)
+	frame.mesh = fm; frame.position = Vector3(0, 1.15, -0.65)
+	frame.material_override = ProceduralTextures.get_emissive_material(Color(1.0, 0.84, 0.42), 0.75)
+	a.add_child(frame)
+
+	var lbl := Label3D.new()
+	lbl.text = label_text
+	lbl.position = Vector3(0, 2.75, -0.2)
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.font_size = 28; lbl.outline_size = 7; lbl.pixel_size = 0.01
+	lbl.modulate = Color(1.0, 0.92, 0.62)
+	a.add_child(lbl)
+
+	a.set_meta("target_zone", target_zone)
+	a.set_meta("target_spawn", target_spawn)
+	a.set_script(load("res://scripts/world/door_portal_trigger.gd"))
+	parent.add_child(a)
+	return a
+
+
+static func add_npc(parent: Node3D, pos: Vector3, p_name: String, color: Color, lines: Array[String], cb: Callable = Callable()) -> NpcActor:
+	var npc := NpcActor.new()
+	npc.position = Vector3(pos.x, pos.y, -0.5)
+	npc.setup(p_name, color, lines, cb)
+	parent.add_child(npc)
+	return npc
+
+
 static func add_portal(parent: Node3D, pos: Vector3, target_zone: String, target_spawn: String, label_text: String) -> Area3D:
 	var a := Area3D.new()
 	a.position = Vector3(pos.x, pos.y, 0.0)

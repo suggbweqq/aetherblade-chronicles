@@ -42,7 +42,7 @@ func _test_manifests() -> void:
 	_assert(GameData.crest_order.size() == 3, "3 crests loaded")
 	_assert(GameData.spell_order.size() == 4, "4 spells loaded")
 	_assert(GameData.quest_order.size() == 5, "5 quests loaded")
-	_assert(GameData.zone_order.size() == 8, "8 zones loaded")
+	_assert(GameData.zone_order.size() == 11, "11 zones loaded (8 biomes + 3 village interiors)")
 	var ab := GameData.get_weapon("aetherblade")
 	_assert(float(ab.get("phys_factor", 0)) == 1.0 and float(ab.get("magic_factor", 0)) == 1.0, "Aetherblade deals dual Phys+Magic")
 
@@ -65,6 +65,12 @@ func _test_progression_and_equipment() -> void:
 	GameState.add_relic("relic_frost")
 	GameState.add_relic("relic_eclipse")
 	_assert(GameState.owned_weapons.has("aetherblade"), "3 relics forge the Aetherblade")
+	var xp_hi := GameState.compute_monster_xp(5, 40)
+	var xp_lo := GameState.compute_monster_xp(1, 40)
+	_assert(xp_hi > xp_lo, "RE XP curve rewards higher-level monsters")
+	GameState.level = 10
+	_assert(GameState.compute_monster_xp(2, 40) == 0, "RE XP curve grants 0 XP for >4 levels lower")
+	GameState.level = 1
 
 
 func _test_save_and_corruption_recovery() -> void:

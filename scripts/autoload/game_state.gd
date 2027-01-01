@@ -17,10 +17,10 @@ signal zone_transition_requested(zone_id: String, spawn_id: String)
 signal settings_changed
 signal campaign_completed
 
-var current_zone: String = "sunvale_forest"
-var current_spawn: String = "spawn_start"
-var checkpoint_zone: String = "sunvale_forest"
-var checkpoint_spawn: String = "spawn_start"
+var current_zone: String = "hero_cottage"
+var current_spawn: String = "spawn_bed"
+var checkpoint_zone: String = "sunvale_hamlet"
+var checkpoint_spawn: String = "spawn_center"
 var checkpoint_pos: Vector3 = Vector3.ZERO
 var has_checkpoint_pos: bool = false
 
@@ -92,10 +92,10 @@ func _process(delta: float) -> void:
 
 
 func reset_new_game() -> void:
-	current_zone = "sunvale_forest"
-	current_spawn = "spawn_start"
-	checkpoint_zone = "sunvale_forest"
-	checkpoint_spawn = "spawn_start"
+	current_zone = "hero_cottage"
+	current_spawn = "spawn_bed"
+	checkpoint_zone = "sunvale_hamlet"
+	checkpoint_spawn = "spawn_center"
 	checkpoint_pos = Vector3(0.0, 1.5, 0.0)
 	has_checkpoint_pos = false
 
@@ -126,7 +126,7 @@ func reset_new_game() -> void:
 	mana_vials = 1
 	relics_collected = []
 
-	visited_zones = ["sunvale_forest"]
+	visited_zones = ["hero_cottage"]
 	completed_zones = []
 	defeated_bosses = []
 	opened_chests = []
@@ -198,6 +198,23 @@ func spend_mana(cost: float) -> bool:
 func add_coins(amount: int) -> void:
 	coins = maxi(0, coins + amount)
 	coins_changed.emit(coins)
+
+
+func compute_monster_xp(monster_level: int, monster_hp: int) -> int:
+	# RE-matched XP scaling formula (+5% per level above capped x1.20; 0 XP if >4 below)
+	if monster_level < 1:
+		return 0
+	var base := float((monster_level + 3) * monster_hp) / maxf(1.0, 1.0 + float(monster_level - 1) * 0.25)
+	var diff := monster_level - level
+	if diff > 4:
+		return int(round(base * 1.20))
+	elif diff > 0:
+		return int(round(base * (1.0 + 0.05 * float(diff))))
+	elif diff == 0:
+		return int(round(base))
+	elif diff >= -4:
+		return int(round(base * maxf(0.1, 1.0 + 0.18 * float(diff))))
+	return 0
 
 
 func add_xp(amount: int) -> void:
@@ -431,7 +448,7 @@ func notify(message: String, accent: Color = Color(0.85, 0.94, 1.0)) -> void:
 
 
 func get_completion_percent() -> int:
-	var total := 8 + 3 + 4 + 3 # zones + bosses + spells + relics
+	var total := 11 + 3 + 4 + 3 # zones + bosses + spells + relics
 	var done := visited_zones.size() + defeated_bosses.size() + unlocked_spells.size() + relics_collected.size()
 	return clampi(int(round(100.0 * float(done) / float(total))), 0, 100)
 
@@ -494,8 +511,10 @@ func to_save_dict() -> Dictionary:
 
 
 func apply_save_dict(data: Dictionary) -> void:
-	current_zone = str(data.get("current_zone", "sunvale_forest"))
-	current_spawn = str(data.get("current_spawn", "spawn_start"))
+	current_zone = str(data.get("current_zone", "hero_cottage"))
+	if current_zone == "sunvale_forest":
+		current_zone = "sunvale_hamlet"
+	current_spawn = str(data.get("current_spawn", "spawn_bed"))
 	checkpoint_zone = str(data.get("checkpoint_zone", current_zone))
 	checkpoint_spawn = str(data.get("checkpoint_spawn", current_spawn))
 	var cp: Variant = data.get("checkpoint_pos", [0.0, 1.5, 0.0])

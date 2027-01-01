@@ -110,7 +110,7 @@ func get_spell(id: String) -> Dictionary:
 
 
 func get_zone(id: String) -> Dictionary:
-	return zones.get(id, zones.get("sunvale_forest", {}))
+	return zones.get(id, zones.get("sunvale_hamlet", {}))
 
 
 func get_quest(id: String) -> Dictionary:

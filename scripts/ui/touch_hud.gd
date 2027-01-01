@@ -28,6 +28,7 @@ var _jump_btn: TouchPadButton
 var _magic_btn: TouchPadButton
 var _swap_btn: TouchPadButton
 var _potion_btn: TouchPadButton
+var _interact_btn: TouchPadButton
 
 var _left_held: bool = false
 var _right_held: bool = false
@@ -118,6 +119,11 @@ func _process(delta: float) -> void:
 		_fps_lbl.visible = GameState.show_fps
 		if _fps_lbl.visible:
 			_fps_lbl.text = "FPS: %d" % Engine.get_frames_per_second()
+	if _interact_btn != null:
+		var has_it := GameState.has_meta("nearby_interact") and _touch_root.visible
+		_interact_btn.visible = has_it
+		if has_it:
+			_interact_btn.set_label(str(GameState.get_meta("nearby_label", "USE")))
 
 
 func _input(event: InputEvent) -> void:
@@ -303,6 +309,13 @@ func _build_hud() -> void:
 	_potion_btn.pressed.connect(_on_potion_down)
 	_touch_root.add_child(_potion_btn)
 
+	_interact_btn = TouchPadButton.new()
+	_interact_btn.name = "BtnInteract"
+	_interact_btn.visible = false
+	_interact_btn.setup("TALK", Color(1.0, 0.85, 0.35))
+	_interact_btn.pressed.connect(_on_interact_down)
+	_touch_root.add_child(_interact_btn)
+
 
 func layout_controls(override_size: Vector2 = Vector2.ZERO) -> void:
 	if _touch_root == null:
@@ -361,6 +374,10 @@ func layout_controls(override_size: Vector2 = Vector2.ZERO) -> void:
 	_potion_btn.size = pot_sz
 	_potion_btn.position = Vector2(rx - pot_sz.x - 6.0 * s, _jump_btn.position.y - pot_sz.y - 12.0 * s)
 
+	var int_sz := Vector2(88.0, 88.0) * s
+	_interact_btn.size = int_sz
+	_interact_btn.position = Vector2(_attack_btn.position.x + 12.0 * s, _attack_btn.position.y - int_sz.y - 22.0 * s)
+
 
 func _on_gear_pressed() -> void:
 	menu_requested.emit("gear")
@@ -416,6 +433,11 @@ func _on_swap_down() -> void:
 
 func _on_potion_down() -> void:
 	GameState.use_potion()
+
+
+func _on_interact_down() -> void:
+	if player != null and is_instance_valid(player):
+		player.press_interact()
 
 
 func _make_bar(fill_col: Color, h: int) -> ProgressBar:

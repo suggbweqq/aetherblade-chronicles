@@ -27,7 +27,10 @@ var _anim_time: float = 0.0
 var _is_hovering: bool = false
 var _spin_speed: float = 0.0
 var _dash_timer: float = 0.0
+var _dash_telegraph: float = 0.0
 var _dash_dir: float = -1.0
+var _cast_counter: int = 0
+var _dive_timer: float = 0.0
 
 var _visual_root: Node3D
 var _body_mat: StandardMaterial3D
@@ -166,13 +169,40 @@ func _physics_process(delta: float) -> void:
 			_shield_mesh.visible = true
 			GameState.notify("Glacier Warden raised its Ice Shield! Use Magic!", Color(0.5, 0.9, 1.0))
 
-	if _dash_timer > 0.0:
+	if _dash_telegraph > 0.0:
+		# Clear 0.6s wind-up telegraph glow (RE woodkeep_bos.scl!)
+		_dash_telegraph -= delta
+		velocity.x = 0.0
+		_body_mat.emission_enabled = true
+		_body_mat.emission = Color(1.0, 0.55, 0.12)
+		_body_mat.emission_energy_multiplier = 1.9
+		if _dash_telegraph <= 0.0:
+			_dash_timer = 0.72
+			_spin_speed = 18.0
+			AudioManager.play_sfx("boss_roar")
+	elif _dash_timer > 0.0:
 		_dash_timer -= delta
-		velocity.x = _dash_dir * (14.5 if phase >= 2 else 11.5)
+		velocity.x = _dash_dir * (15.5 if phase >= 2 else 12.5)
+		if is_on_wall():
+			# RE woodkeep_bos wall bounce (-dir * 150, 300, 0 scaled)!
+			_dash_timer = 0.0
+			velocity = Vector3(-_dash_dir * 6.0, 10.5, 0.0)
+			AudioManager.play_sfx("hit_heavy")
+			if vfx != null:
+				vfx.spawn_burst(global_position + Vector3(_dash_dir * 0.9, 1.2, 0), Color(1.0, 0.78, 0.35), 14, 7.0, 14.0, 1.0)
+	elif _dive_timer > 0.0:
+		_dive_timer -= delta
+		velocity = Vector3(facing * 3.0, -14.5, 0.0)
+		if is_on_floor():
+			_dive_timer = 0.0
+			if vfx != null:
+				vfx.spawn_ring(global_position + Vector3(0, 0.2, 0), Color(0.95, 0.42, 1.0), 4.5, 0.38, false)
 	elif _is_hovering:
-		var hover_target := _arena_center + Vector3(sin(_anim_time * 0.9) * 6.5, 3.8 + sin(_anim_time * 1.8) * 1.2, 0.0)
+		var offset_x := sin(_anim_time * 0.85) * 6.2
+		var hover_target := Vector3(player.global_position.x + offset_x, _arena_center.y + 3.6 + sin(_anim_time * 1.7) * 1.1, 0.0)
+		hover_target.x = clampf(hover_target.x, _arena_center.x - 12.0, _arena_center.x + 12.0)
 		var delta_v := hover_target - global_position
-		velocity = velocity.lerp(delta_v * 2.2, delta * 3.0)
+		velocity = velocity.lerp(delta_v * 2.2, delta * 3.2)
 	else:
 		velocity.x = move_toward(velocity.x, facing * 2.6, delta * 8.0)
 
@@ -194,14 +224,15 @@ func _perform_boss_attack(player: Node3D) -> void:
 	var dir_to_p := ((player.global_position + Vector3(0, 0.9, 0)) - (global_position + Vector3(0, 1.5, 0))).normalized()
 	match boss_id:
 		"elderroot_colossus":
-			if randf() < 0.45:
-				_dash_dir = facing; _dash_timer = 0.65; _spin_speed = 14.0
-				AudioManager.play_sfx("boss_roar")
+			if randf() < 0.45 and _dash_telegraph <= 0.0 and _dash_timer <= 0.0:
+				_dash_dir = facing
+				_dash_telegraph = 0.6 # Clear telegraph before dash!
 			else:
-				var count := 1 if phase == 1 else 3
+				var hp_pct := hp / maxf(1.0, max_hp)
+				var count := 3 if hp_pct < 0.33 else (2 if hp_pct < 0.66 else 1)
 				for i in range(count):
 					var ang := (float(i) - float(count - 1) * 0.5) * 0.22
-					_fire_orb(dir_to_p.rotated(Vector3.BACK, ang) * 11.5, Color(0.55, 1.0, 0.42), 14.0)
+					_fire_orb(dir_to_p.rotated(Vector3.BACK, ang) * 11.8, Color(0.55, 1.0, 0.42), 14.0)
 		"glacier_warden":
 			if randf() < 0.45 and is_on_floor():
 				velocity.y = 13.5; velocity.x = facing * 9.5
@@ -212,8 +243,13 @@ func _perform_boss_attack(player: Node3D) -> void:
 					var ang := (float(i) - float(count - 1) * 0.5) * 0.2
 					_fire_orb(dir_to_p.rotated(Vector3.BACK, ang) * 13.0, Color(0.42, 0.88, 1.0), 17.0)
 		"eclipse_sovereign":
+			_cast_counter += 1
+			if _cast_counter >= 3 and (hp / maxf(1.0, max_hp)) < 0.8:
+				_cast_counter = 0
+				_dive_timer = 0.75 # RE worldsend_part9 dive attack <80% HP!
+				AudioManager.play_sfx("boss_roar")
+				return
 			if randf() < 0.32:
-				# Teleport across arena with spin flash
 				if vfx != null:
 					vfx.spawn_ring(global_position + Vector3(0, 1.5, 0), Color(0.85, 0.42, 1.0), 3.6, 0.35, true)
 				global_position = _arena_center + Vector3(randf_range(-7.5, 7.5), randf_range(2.8, 5.2), 0.0)

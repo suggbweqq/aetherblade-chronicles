@@ -23,6 +23,11 @@ static func get_ground_material(theme: String, is_top: bool = false) -> Standard
 			c1 = Color(0.32, 0.24, 0.16)
 			c2 = Color(0.22, 0.16, 0.11)
 			accent = Color(0.24, 0.58, 0.28)
+		"interior":
+			c1 = Color(0.42, 0.28, 0.17)
+			c2 = Color(0.28, 0.18, 0.1)
+			accent = Color(0.56, 0.38, 0.22)
+			roughness = 0.72
 		"cave":
 			c1 = Color(0.2, 0.26, 0.35)
 			c2 = Color(0.12, 0.16, 0.24)

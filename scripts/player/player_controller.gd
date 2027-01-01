@@ -1,22 +1,25 @@
 class_name PlayerController
 extends CharacterBody3D
-## Responsive true 2.5D action-adventure player controller locked to Z = 0.
+## Responsive 2.5D player controller tuned from verified RE mechanics (zero air drag, inverse jump-hold, ±65% hit recoil).
 
 signal player_died
 signal camera_rumble_requested(intensity: float, duration: float)
 signal spell_cast(spell_id: String)
 
-const NORMAL_RUN_SPEED: float = 8.4
-const GROUND_ACCEL: float = 62.0
-const GROUND_DECEL: float = 54.0
-const AIR_ACCEL: float = 34.0
-const AIR_DECEL: float = 4.5
+const NORMAL_RUN_SPEED: float = 8.4      # RE: 230 units/s scaled
+const FAST_RUN_SPEED: float = 11.2       # RE: 320 units/s scaled
+const GROUND_ACCEL: float = 68.0
+const GROUND_DECEL: float = 58.0         # RE: snappy 1500 ground decel feel
+const AIR_ACCEL: float = 38.0
+const AIR_DECEL: float = 0.0             # RE: exact AirDeceleration = 0.0!
 const GRAVITY: float = 30.0
 const FALL_GRAVITY_MULT: float = 1.28
 const MAX_FALL_SPEED: float = 26.0
-const JUMP_VELOCITY: float = 12.4
-const DOUBLE_JUMP_VELOCITY: float = 11.4
-const MAX_JUMP_HOLD_TIME: float = 0.22
+const JUMP_VELOCITY: float = 12.2
+const DOUBLE_JUMP_VELOCITY: float = 11.2
+const NORMAL_MAX_JUMP_TIME: float = 0.23 # RE: exact 0.23s variable hold
+const FAST_MAX_JUMP_TIME: float = 0.11   # RE: exact 0.11s fast hold
+const SWORD_RECOIL_SPEED: float = 5.4    # RE: ±150/230 ≈ 65% of normal run speed
 const COYOTE_TIME: float = 0.11
 const JUMP_BUFFER_TIME: float = 0.12
 const INVULN_DURATION: float = 0.85
@@ -28,7 +31,7 @@ var sword_hitbox: Hitbox3D
 var vfx: VFXManager = null
 var projectiles_parent: Node3D = null
 
-# Touch/input state (fed by Touch HUD + Keyboard)
+# Touch/input state
 var touch_move_x: float = 0.0
 var _jump_held: bool = false
 var _jump_hold_timer: float = 0.0
@@ -37,9 +40,11 @@ var _jump_buffer_timer: float = 0.0
 var _air_jumps_left: int = 1
 var _was_on_floor: bool = true
 var _double_jump_spin: float = 0.0
+var _sprint_charge: float = 0.0
 
-# Combat state
+# 3-hit Combo & Combat state (14-frame ~0.31s whip feel)
 var _attack_timer: float = 0.0
+var _attack_dur: float = 0.31
 var _attack_active_start: float = 0.0
 var _attack_active_end: float = 0.0
 var _combo_step: int = 0
@@ -60,16 +65,16 @@ var _safe_pos_timer: float = 0.0
 
 func _ready() -> void:
 	add_to_group("player")
-	collision_layer = 2  # Player
-	collision_mask = 1   # Ground
+	collision_layer = 2
+	collision_mask = 1
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(46.0)
 	axis_lock_linear_z = true
 
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.38
-	cap.height = 1.65
+	cap.radius = 0.36
+	cap.height = 1.68
 	col.shape = cap
 	col.position = Vector3(0.0, 0.84, 0.0)
 	add_child(col)
@@ -102,39 +107,29 @@ func _sync_weapon_stats() -> void:
 	sword_hitbox.magic_factor = float(w.get("magic_factor", 0.0))
 	var reach := float(w.get("reach", 1.65))
 	var width := float(w.get("width", 0.42))
-	sword_hitbox.set_box_size(Vector3(reach, maxf(0.95, width * 2.0), 1.9))
-	if GameState.weapon_crest != "":
-		sword_hitbox.element = str(GameData.get_crest(GameState.weapon_crest).get("element", ""))
-	else:
-		sword_hitbox.element = ""
+	sword_hitbox.set_box_size(Vector3(reach * 1.12, maxf(1.15, width * 2.2), 2.0))
+	sword_hitbox.element = str(GameData.get_crest(GameState.weapon_crest).get("element", "")) if GameState.weapon_crest != "" else ""
 
 
 func _physics_process(delta: float) -> void:
 	if GameState.is_paused:
 		return
-
 	if _hitstop_timer > 0.0:
 		_hitstop_timer -= delta
 		return
 
-	# Gentle passive mana regen
 	if not is_dead and GameState.mana < GameState.get_max_mana():
-		GameState.set_mana(GameState.mana + delta * (2.6 + float(GameState.attr_arcana) * 0.4))
+		GameState.set_mana(GameState.mana + delta * (2.8 + float(GameState.attr_arcana) * 0.45))
 
-	if _invuln_timer > 0.0:
-		_invuln_timer -= delta
-	if _spell_cooldown > 0.0:
-		_spell_cooldown -= delta
-	if _cast_timer > 0.0:
-		_cast_timer -= delta
+	if _invuln_timer > 0.0: _invuln_timer -= delta
+	if _spell_cooldown > 0.0: _spell_cooldown -= delta
+	if _cast_timer > 0.0: _cast_timer -= delta
 	if _combo_reset_timer > 0.0:
 		_combo_reset_timer -= delta
 		if _combo_reset_timer <= 0.0:
 			_combo_step = 0
 	if _double_jump_spin > 0.0:
-		_double_jump_spin = maxf(0.0, _double_jump_spin - delta * 2.9)
-
-	_poll_keyboard_inputs()
+		_double_jump_spin = maxf(0.0, _double_jump_spin - delta * 3.0)
 
 	if is_dead:
 		velocity.x = move_toward(velocity.x, 0.0, GROUND_DECEL * delta)
@@ -144,7 +139,6 @@ func _physics_process(delta: float) -> void:
 		model.update_pose(delta, velocity, is_on_floor(), facing, false, true, 0.0, 0.0)
 		return
 
-	# Grapple pull override
 	if _grapple_timer > 0.0:
 		_grapple_timer -= delta
 		var to_t := _grapple_target - global_position
@@ -165,7 +159,7 @@ func _physics_process(delta: float) -> void:
 		if not _was_on_floor and velocity.y <= 0.0:
 			AudioManager.play_sfx("land", 0.1)
 			if vfx != null:
-				vfx.spawn_ring(global_position + Vector3(0, 0.05, 0), Color(0.82, 0.88, 0.92), 1.15, 0.22, false)
+				vfx.spawn_ring(global_position + Vector3(0, 0.05, 0), Color(0.82, 0.88, 0.92), 1.2, 0.22, false)
 		_safe_pos_timer += delta
 		if _safe_pos_timer >= 0.45:
 			_safe_pos_timer = 0.0
@@ -178,23 +172,30 @@ func _physics_process(delta: float) -> void:
 	if _jump_buffer_timer > 0.0:
 		_jump_buffer_timer -= delta
 
-	# Horizontal movement
+	# Horizontal movement (RE-matched two-tier run speed + zero air drag when coasting!)
 	var move_in := _get_move_axis()
+	if absf(move_in) > 0.85 and on_floor_now:
+		_sprint_charge = minf(1.0, _sprint_charge + delta * 1.4)
+	else:
+		_sprint_charge = move_toward(_sprint_charge, 0.0, delta * 2.5)
+	var top_speed := lerpf(NORMAL_RUN_SPEED, FAST_RUN_SPEED, _sprint_charge * 0.55)
+
 	if _hurt_stun > 0.0:
 		_hurt_stun -= delta
-		velocity.x = move_toward(velocity.x, 0.0, (GROUND_DECEL if on_floor_now else AIR_DECEL) * 0.45 * delta)
+		velocity.x = move_toward(velocity.x, 0.0, (GROUND_DECEL * 0.35 if on_floor_now else 0.0) * delta)
 	else:
-		var accel := GROUND_ACCEL if on_floor_now else AIR_ACCEL
-		var decel := GROUND_DECEL if on_floor_now else AIR_DECEL
 		if absf(move_in) > 0.08:
-			if _attack_timer <= 0.05:
+			if _attack_timer <= 0.04:
 				facing = 1.0 if move_in > 0.0 else -1.0
-			var spd_mult := 0.58 if (_attack_timer > 0.0 and on_floor_now) else 1.0
-			velocity.x = move_toward(velocity.x, move_in * NORMAL_RUN_SPEED * spd_mult, accel * delta)
+			var spd_mult := 0.72 if (_attack_timer > 0.0 and on_floor_now) else 1.0
+			var accel := GROUND_ACCEL if on_floor_now else AIR_ACCEL
+			velocity.x = move_toward(velocity.x, move_in * top_speed * spd_mult, accel * delta)
 		else:
-			velocity.x = move_toward(velocity.x, 0.0, decel * delta)
+			if on_floor_now:
+				velocity.x = move_toward(velocity.x, 0.0, GROUND_DECEL * delta)
+			# Mid-air zero drag preserves momentum smoothly!
 
-	# Jump / Double Jump (buffered + coyote time + variable height)
+	# Jump / Double Jump with inverse variable jump hold (0.23s normal vs 0.11s fast)
 	if _jump_buffer_timer > 0.0 and _hurt_stun <= 0.0:
 		if _coyote_timer > 0.0:
 			_execute_jump(JUMP_VELOCITY, false)
@@ -206,16 +207,15 @@ func _physics_process(delta: float) -> void:
 		velocity.y += GRAVITY * 0.48 * delta
 		_jump_hold_timer -= delta
 	elif not _jump_held and velocity.y > 4.0:
-		velocity.y = lerpf(velocity.y, 4.0, minf(1.0, delta * 14.0))
+		velocity.y = lerpf(velocity.y, 4.0, minf(1.0, delta * 15.0))
 
-	# Gravity
 	var grav := GRAVITY * (FALL_GRAVITY_MULT if velocity.y < 0.0 else 1.0)
 	velocity.y = maxf(velocity.y - grav * delta, -MAX_FALL_SPEED)
 
-	# Attack hitbox window synchronization
+	# Synchronized sword hitbox active window
 	if _attack_timer > 0.0:
 		_attack_timer -= delta
-		var elapsed := 0.28 - _attack_timer
+		var elapsed := _attack_dur - _attack_timer
 		var should_hit := elapsed >= _attack_active_start and elapsed <= _attack_active_end
 		if should_hit != _hitbox_on:
 			_hitbox_on = should_hit
@@ -225,14 +225,13 @@ func _physics_process(delta: float) -> void:
 			sword_hitbox.set_active(false)
 
 	var reach := float(GameData.get_weapon(GameState.equipped_weapon).get("reach", 1.65))
-	sword_hitbox.position = Vector3(facing * (0.45 + reach * 0.48), 0.96, 0.0)
+	sword_hitbox.position = Vector3(facing * (0.48 + reach * 0.52), 1.0, 0.0)
 
 	move_and_slide()
 	global_position.z = 0.0
 
-	# Abyss safety net
 	if global_position.y < -18.0:
-		reset_to_safe_ground(15.0)
+		reset_to_safe_ground(14.0)
 
 	model.update_pose(delta, velocity, on_floor_now, facing, _cast_timer > 0.0, is_dead, _invuln_timer, _double_jump_spin)
 
@@ -241,7 +240,9 @@ func _execute_jump(power: float, is_double: bool) -> void:
 	velocity.y = power
 	_coyote_timer = 0.0
 	_jump_buffer_timer = 0.0
-	_jump_hold_timer = MAX_JUMP_HOLD_TIME * (0.65 if is_double else 1.0)
+	var fast_ratio := clampf((absf(velocity.x) - NORMAL_RUN_SPEED) / (FAST_RUN_SPEED - NORMAL_RUN_SPEED), 0.0, 1.0)
+	var hold := lerpf(NORMAL_MAX_JUMP_TIME, FAST_MAX_JUMP_TIME, fast_ratio)
+	_jump_hold_timer = hold * (0.65 if is_double else 1.0)
 	if is_double:
 		_double_jump_spin = 1.0
 		AudioManager.play_sfx("double_jump")
@@ -260,11 +261,6 @@ func _get_move_axis() -> float:
 	return clampf(kb + touch_move_x, -1.0, 1.0)
 
 
-func _poll_keyboard_inputs() -> void:
-	# Keyboard jump/attack/magic are handled cleanly in _unhandled_input to avoid double-buffering with touch.
-	pass
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if GameState.is_paused or is_dead:
 		return
@@ -281,6 +277,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			press_magic()
 		elif k.pressed and k.keycode in [KEY_L, KEY_C]:
 			GameState.cycle_spell()
+		elif k.pressed and k.keycode == KEY_E:
+			press_interact()
 		elif k.pressed and k.keycode == KEY_H:
 			GameState.use_potion()
 
@@ -294,21 +292,43 @@ func release_jump() -> void:
 	_jump_held = false
 
 
+func press_interact() -> void:
+	if GameState.has_meta("nearby_interact"):
+		var obj: Variant = GameState.get_meta("nearby_interact")
+		if obj != null and is_instance_valid(obj) and obj.has_method("trigger_interact"):
+			obj.call("trigger_interact")
+
+
 func press_attack() -> void:
-	if is_dead or _hurt_stun > 0.0 or _attack_timer > 0.06:
+	if is_dead or _hurt_stun > 0.0 or _attack_timer > 0.055:
 		return
-	_attack_timer = 0.28
-	_combo_reset_timer = 0.65
+	_combo_reset_timer = 0.68
 	if not is_on_floor():
-		_attack_active_start = 0.05
+		_attack_dur = 0.30
+		_attack_timer = _attack_dur
+		_attack_active_start = 0.045
 		_attack_active_end = 0.19
-		model.trigger_swing(3)
+		model.trigger_swing(4, _attack_dur)
 	else:
-		_combo_step = (_combo_step % 2) + 1
-		_attack_active_start = 0.055
-		_attack_active_end = 0.185
-		model.trigger_swing(_combo_step)
-	AudioManager.play_sfx("swing", 0.1)
+		_combo_step = (_combo_step % 3) + 1
+		if _combo_step == 1:
+			_attack_dur = 0.29
+			_attack_active_start = 0.045
+			_attack_active_end = 0.185
+			velocity.x += facing * 2.2 # crisp sword step lunge!
+		elif _combo_step == 2:
+			_attack_dur = 0.31
+			_attack_active_start = 0.055
+			_attack_active_end = 0.205
+			velocity.x += facing * 2.8
+		else:
+			_attack_dur = 0.35
+			_attack_active_start = 0.065
+			_attack_active_end = 0.23
+			velocity.x += facing * 4.2 # heroic finisher lunge!
+		_attack_timer = _attack_dur
+		model.trigger_swing(_combo_step, _attack_dur)
+	AudioManager.play_sfx("swing", 0.12)
 
 
 func press_magic() -> void:
@@ -316,7 +336,7 @@ func press_magic() -> void:
 		return
 	var spell_id := GameState.active_spell
 	if spell_id == "":
-		GameState.notify("No spell unlocked yet!", Color(0.75, 0.85, 1.0))
+		GameState.notify("Find a Magic Shrine to unlock spells!", Color(0.75, 0.85, 1.0))
 		return
 	var s := GameData.get_spell(spell_id)
 	var cost := GameState.get_spell_mana_cost(spell_id)
@@ -332,8 +352,7 @@ func press_magic() -> void:
 	var col := GameData.parse_color(str(s.get("color", "#4fc3f7")))
 	var elem := str(GameData.get_crest(GameState.spell_crest).get("element", "")) if GameState.spell_crest != "" else ""
 	if spell_id == "phase_shift":
-		var new_state := not GameState.phase_active
-		GameState.set_phase_mode(new_state, float(s.get("duration", 9.0)))
+		GameState.set_phase_mode(not GameState.phase_active, float(s.get("duration", 9.0)))
 		AudioManager.play_sfx("phase")
 		if vfx != null:
 			vfx.spawn_ring(global_position + Vector3(0, 0.9, 0), col, 3.2, 0.38, true)
@@ -371,10 +390,7 @@ func press_magic() -> void:
 		"color": col,
 		"lifetime": 2.4 if spell_id != "zephyr_grasp" else 0.55
 	})
-	if projectiles_parent != null:
-		projectiles_parent.add_child(proj)
-	else:
-		get_parent().add_child(proj)
+	(projectiles_parent if projectiles_parent != null else get_parent()).add_child(proj)
 	proj.global_position = spawn_pos
 
 
@@ -386,14 +402,18 @@ func pull_toward(target: Vector3) -> void:
 
 
 func _on_sword_hit_landed(target: Node, damage: float) -> void:
-	_hitstop_timer = 0.032
-	camera_rumble_requested.emit(0.18, 0.12)
-	AudioManager.play_sfx("hit_heavy" if damage >= 22.0 else "hit", 0.1)
+	_hitstop_timer = 0.036
+	# RE-exact crisp sword hit recoil (±150/230 ≈ 65% of normal run speed)!
+	if target is Node3D and target.is_in_group("enemies"):
+		var dir := 1.0 if (target as Node3D).global_position.x >= global_position.x else -1.0
+		velocity.x = -dir * SWORD_RECOIL_SPEED
+	camera_rumble_requested.emit(0.22, 0.13)
+	AudioManager.play_sfx("hit_heavy" if (_combo_step == 3 or damage >= 22.0) else "hit", 0.1)
 	if target is Node3D:
 		var hit_pos := (target as Node3D).global_position + Vector3(0.0, 0.95, 0.35)
 		if vfx != null:
 			var col := GameData.parse_color(str(GameData.get_weapon(GameState.equipped_weapon).get("glow", "#90caf9")))
-			vfx.spawn_burst(hit_pos, col, 8, 6.2, 12.0, 0.9)
+			vfx.spawn_burst(hit_pos, col, 10, 6.8, 12.0, 0.95)
 			vfx.spawn_damage_text(hit_pos, str(int(round(damage))), Color(1.0, 0.92, 0.38))
 	if GameState.weapon_crest == "void_crest":
 		GameState.heal(damage * 0.12)
@@ -403,7 +423,7 @@ func receive_damage(payload: Dictionary) -> float:
 	if is_dead or _invuln_timer > 0.0:
 		return 0.0
 	var raw := float(payload.get("damage", 8.0))
-	var final_dmg := maxf(1.0, round(raw * GameState.get_armor_damage_multiplier()))
+	var final_dmg: float = maxf(1.0, roundf(raw * GameState.get_armor_damage_multiplier()))
 	GameState.set_health(GameState.health - final_dmg)
 	_invuln_timer = INVULN_DURATION
 	_hurt_stun = 0.18
@@ -411,7 +431,7 @@ func receive_damage(payload: Dictionary) -> float:
 	velocity = Vector3(kb.x, maxf(kb.y, 4.2), 0.0)
 	model.trigger_hurt_flash()
 	AudioManager.play_sfx("hurt")
-	camera_rumble_requested.emit(0.32, 0.18)
+	camera_rumble_requested.emit(0.34, 0.18)
 	if vfx != null:
 		vfx.spawn_damage_text(global_position + Vector3(0, 0.8, 0.4), "-%d" % int(final_dmg), Color(1.0, 0.34, 0.38), 1.1)
 	if GameState.health <= 0.0:
@@ -422,7 +442,6 @@ func receive_damage(payload: Dictionary) -> float:
 func _die() -> void:
 	is_dead = true
 	sword_hitbox.set_active(false)
-	AudioManager.play_sfx("hurt")
 	player_died.emit()
 
 
