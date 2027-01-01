@@ -25,6 +25,8 @@ var _trim_mat: StandardMaterial3D
 var _blade_mat: StandardMaterial3D
 var _glow_mat: StandardMaterial3D
 var _slash_mat: StandardMaterial3D
+var _body_mats: Array[StandardMaterial3D] = []
+var _flash_on: bool = false
 var _flash_timer: float = 0.0
 var _swing_time: float = 0.0
 var _swing_dur: float = 0.31
@@ -160,70 +162,89 @@ func _build_rig() -> void:
 	_add_box(body_pivot, Vector3(0.46, 0.2, 0.34), Vector3(0, -0.14, 0), boot_mat)
 	_add_box(body_pivot, Vector3(0.52, 0.11, 0.38), Vector3(0, -0.1, 0), _trim_mat)
 
-	# Independent spine pivot for hero torso twist during sword combos!
+	# Independent spine pivot for hero torso twist during sword combos (REAL sculpted .glb mesh!)
 	spine_pivot = Node3D.new()
-	spine_pivot.position = Vector3(0.0, -0.05, 0.0)
+	spine_pivot.position = Vector3(0.0, -0.1, 0.0)
 	body_pivot.add_child(spine_pivot)
 
-	_add_box(spine_pivot, Vector3(0.48, 0.56, 0.32), Vector3(0, 0.28, 0), _tunic_mat)
-	_add_box(spine_pivot, Vector3(0.24, 0.16, 0.38), Vector3(-0.31, 0.48, 0), _trim_mat)
-	_add_box(spine_pivot, Vector3(0.24, 0.16, 0.38), Vector3(0.31, 0.48, 0), _trim_mat)
+	var torso_glb := ModelLoader.instantiate_glb("res://resources/models/hero_torso.glb")
+	torso_glb.rotation.y = PI * 0.0 # faces +Z in local rig space
+	spine_pivot.add_child(torso_glb)
+	_body_mats.append_array(ModelLoader.make_unique_materials(torso_glb))
 
-	# Flowing cape
+	# Flowing scalloped cloth cape (.glb)
 	cape_pivot = Node3D.new()
-	cape_pivot.position = Vector3(0.0, 0.5, -0.18)
+	cape_pivot.position = Vector3(0.0, 0.50, -0.14)
 	spine_pivot.add_child(cape_pivot)
-	var cape_mat := StandardMaterial3D.new()
-	cape_mat.albedo_color = Color(0.68, 0.16, 0.22)
-	cape_mat.roughness = 0.78
-	_add_box(cape_pivot, Vector3(0.5, 0.82, 0.06), Vector3(0, -0.4, -0.02), cape_mat)
+	var cape_glb := ModelLoader.instantiate_glb("res://resources/models/hero_cape.glb")
+	cape_pivot.add_child(cape_glb)
+	_body_mats.append_array(ModelLoader.make_unique_materials(cape_glb))
 
-	# Head
+	# Sculpted head + painted expressive eyes/face + swept hair locks (.glb)
 	head_pivot = Node3D.new()
-	head_pivot.position = Vector3(0.0, 0.72, 0.0)
+	head_pivot.position = Vector3(0.0, 0.84, 0.02)
 	spine_pivot.add_child(head_pivot)
-	var head := MeshInstance3D.new()
-	var hs := SphereMesh.new(); hs.radius = 0.21; hs.height = 0.42
-	head.mesh = hs; head.material_override = skin_mat
-	head_pivot.add_child(head)
-	_add_box(head_pivot, Vector3(0.44, 0.2, 0.44), Vector3(0, 0.13, -0.02), hair_mat)
-	_add_box(head_pivot, Vector3(0.08, 0.05, 0.05), Vector3(-0.08, 0.02, 0.19), eye_mat)
-	_add_box(head_pivot, Vector3(0.08, 0.05, 0.05), Vector3(0.08, 0.02, 0.19), eye_mat)
+	var head_glb := ModelLoader.instantiate_glb("res://resources/models/hero_head.glb")
+	head_pivot.add_child(head_glb)
+	_body_mats.append_array(ModelLoader.make_unique_materials(head_glb))
 
-	# Legs
+	# Smooth tapered organic legs (.glb)
 	left_leg = Node3D.new()
-	left_leg.position = Vector3(-0.13, -0.22, 0.0)
+	left_leg.position = Vector3(-0.14, -0.16, 0.0)
 	body_pivot.add_child(left_leg)
-	_add_box(left_leg, Vector3(0.17, 0.52, 0.19), Vector3(0, -0.26, 0), _tunic_mat)
-	_add_box(left_leg, Vector3(0.19, 0.18, 0.28), Vector3(0, -0.56, 0.04), boot_mat)
+	var ll_u := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
+	ll_u.scale = Vector3(1.18, 1.12, 1.18)
+	left_leg.add_child(ll_u)
+	var ll_b := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
+	ll_b.position = Vector3(0, -0.30, 0.02)
+	ll_b.scale = Vector3(1.08, 1.15, 1.18)
+	left_leg.add_child(ll_b)
+	_add_box(left_leg, Vector3(0.2, 0.16, 0.28), Vector3(0, -0.64, 0.05), boot_mat)
 
 	right_leg = Node3D.new()
-	right_leg.position = Vector3(0.13, -0.22, 0.0)
+	right_leg.position = Vector3(0.14, -0.16, 0.0)
 	body_pivot.add_child(right_leg)
-	_add_box(right_leg, Vector3(0.17, 0.52, 0.19), Vector3(0, -0.26, 0), _tunic_mat)
-	_add_box(right_leg, Vector3(0.19, 0.18, 0.28), Vector3(0, -0.56, 0.04), boot_mat)
+	var rl_u := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
+	rl_u.scale = Vector3(1.18, 1.12, 1.18)
+	right_leg.add_child(rl_u)
+	var rl_b := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
+	rl_b.position = Vector3(0, -0.30, 0.02)
+	rl_b.scale = Vector3(1.08, 1.15, 1.18)
+	right_leg.add_child(rl_b)
+	_add_box(right_leg, Vector3(0.2, 0.16, 0.28), Vector3(0, -0.64, 0.05), boot_mat)
 
-	# Left arm + forearm (counter-balance during slash!)
+	# Smooth tapered organic arms + forearms (.glb)
 	left_arm = Node3D.new()
-	left_arm.position = Vector3(-0.32, 0.46, 0.0)
+	left_arm.position = Vector3(-0.34, 0.46, 0.0)
 	spine_pivot.add_child(left_arm)
-	_add_box(left_arm, Vector3(0.14, 0.28, 0.15), Vector3(0, -0.14, 0), _tunic_mat)
+	var la_u := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
+	la_u.scale = Vector3(0.95, 0.96, 0.95)
+	left_arm.add_child(la_u)
 	left_forearm = Node3D.new()
 	left_forearm.position = Vector3(0.0, -0.28, 0.0)
 	left_arm.add_child(left_forearm)
-	_add_box(left_forearm, Vector3(0.13, 0.26, 0.14), Vector3(0, -0.13, 0), _tunic_mat)
-	_add_box(left_forearm, Vector3(0.13, 0.13, 0.13), Vector3(0, -0.28, 0), skin_mat)
+	var la_f := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
+	la_f.scale = Vector3(0.86, 0.92, 0.86)
+	left_forearm.add_child(la_f)
+	var lhand := MeshInstance3D.new(); var lhs := SphereMesh.new(); lhs.radius = 0.08; lhs.height = 0.16
+	lhand.mesh = lhs; lhand.position = Vector3(0, -0.29, 0); lhand.material_override = skin_mat
+	left_forearm.add_child(lhand)
 
-	# Right arm + forearm + sculpted bone-attached sword
 	right_arm = Node3D.new()
-	right_arm.position = Vector3(0.32, 0.46, 0.0)
+	right_arm.position = Vector3(0.34, 0.46, 0.0)
 	spine_pivot.add_child(right_arm)
-	_add_box(right_arm, Vector3(0.14, 0.28, 0.15), Vector3(0, -0.14, 0), _tunic_mat)
+	var ra_u := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
+	ra_u.scale = Vector3(0.95, 0.96, 0.95)
+	right_arm.add_child(ra_u)
 	right_forearm = Node3D.new()
 	right_forearm.position = Vector3(0.0, -0.28, 0.0)
 	right_arm.add_child(right_forearm)
-	_add_box(right_forearm, Vector3(0.13, 0.26, 0.14), Vector3(0, -0.13, 0), _tunic_mat)
-	_add_box(right_forearm, Vector3(0.13, 0.13, 0.13), Vector3(0, -0.28, 0), skin_mat)
+	var ra_f := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
+	ra_f.scale = Vector3(0.86, 0.92, 0.86)
+	right_forearm.add_child(ra_f)
+	var rhand := MeshInstance3D.new(); var rhs := SphereMesh.new(); rhs.radius = 0.08; rhs.height = 0.16
+	rhand.mesh = rhs; rhand.position = Vector3(0, -0.29, 0); rhand.material_override = skin_mat
+	right_forearm.add_child(rhand)
 
 	sword_pivot = Node3D.new()
 	sword_pivot.position = Vector3(0.0, -0.28, 0.04)
@@ -304,6 +325,9 @@ func refresh_equipment() -> void:
 
 	_tunic_mat.albedo_color = GameData.parse_color(str(a.get("color", "#2b5876")))
 	_trim_mat.albedo_color = GameData.parse_color(str(a.get("trim", "#d4af37")))
+	if _body_mats.size() >= 1:
+		var tier := int(a.get("tier", 1))
+		_body_mats[0].albedo_color = Color.WHITE if tier == 1 else GameData.parse_color(str(a.get("color", "#546e7a"))).lightened(0.32)
 
 	if GameState.weapon_crest != "":
 		var cc := GameData.parse_color(str(GameData.get_crest(GameState.weapon_crest).get("color", "#ff7043")))
@@ -333,11 +357,12 @@ func update_pose(delta: float, vel: Vector3, on_ground: bool, facing: float, is_
 
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
-		_tunic_mat.emission_enabled = true
-		_tunic_mat.emission = Color(1.0, 0.22, 0.22)
-		_tunic_mat.emission_energy_multiplier = 1.6
-	else:
-		_tunic_mat.emission_enabled = false
+		if not _flash_on:
+			_flash_on = true
+			ModelLoader.set_flash(_body_mats, true, Color(1.0, 0.25, 0.25), 1.5)
+	elif _flash_on:
+		_flash_on = false
+		ModelLoader.set_flash(_body_mats, false)
 	root_pivot.visible = true if invuln <= 0.0 or is_dead else (int(_anim_time * 24.0) % 2 == 0)
 
 	if wisp_mesh.visible:

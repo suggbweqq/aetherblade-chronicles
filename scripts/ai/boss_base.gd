@@ -33,7 +33,8 @@ var _cast_counter: int = 0
 var _dive_timer: float = 0.0
 
 var _visual_root: Node3D
-var _body_mat: StandardMaterial3D
+var _body_mats: Array[StandardMaterial3D] = []
+var _flash_on: bool = false
 var _shield_mesh: MeshInstance3D
 var _hitbox: Hitbox3D
 
@@ -85,40 +86,29 @@ func _ready() -> void:
 func _build_visuals() -> void:
 	_visual_root = Node3D.new()
 	add_child(_visual_root)
-	var col := Color(0.28, 0.45, 0.24)
+	var glb_path := "res://resources/models/boss_colossus.glb"
 	var eye_col := Color(1.0, 0.68, 0.18)
 	if boss_id == "glacier_warden":
-		col = Color(0.32, 0.66, 0.88); eye_col = Color(0.75, 0.96, 1.0)
+		glb_path = "res://resources/models/boss_glacier.glb"
+		eye_col = Color(0.75, 0.96, 1.0)
 	elif boss_id == "eclipse_sovereign":
-		col = Color(0.24, 0.14, 0.42); eye_col = Color(0.95, 0.45, 1.0)
+		glb_path = "res://resources/models/boss_sovereign.glb"
+		eye_col = Color(0.95, 0.45, 1.0)
 
-	_body_mat = StandardMaterial3D.new()
-	_body_mat.albedo_color = col
-	_body_mat.roughness = 0.42 if boss_id != "elderroot_colossus" else 0.78
-	_body_mat.metallic = 0.35 if boss_id != "elderroot_colossus" else 0.08
+	var model_inst := ModelLoader.instantiate_glb(glb_path)
+	model_inst.rotation.y = 0.25 # 3/4 view highlights horns, antlers & wings!
+	_visual_root.add_child(model_inst)
+	_body_mats = ModelLoader.make_unique_materials(model_inst)
 
-	var body := MeshInstance3D.new()
-	var bm := BoxMesh.new(); bm.size = Vector3(1.75, 2.2, 1.2)
-	body.mesh = bm; body.position = Vector3(0, 1.35, 0)
-	body.material_override = _body_mat
-	_visual_root.add_child(body)
+	var core := MeshInstance3D.new()
+	var cm := SphereMesh.new(); cm.radius = 0.28; cm.height = 0.56
+	core.mesh = cm; core.position = Vector3(0.0, 1.78, 0.68)
+	core.material_override = ProceduralTextures.get_emissive_material(eye_col, 2.5)
+	_visual_root.add_child(core)
 
-	var crown := MeshInstance3D.new()
-	var cm := PrismMesh.new(); cm.size = Vector3(1.5, 0.95, 1.0)
-	crown.mesh = cm; crown.position = Vector3(0, 2.8, 0)
-	crown.material_override = ProceduralTextures.get_emissive_material(eye_col, 1.35)
-	_visual_root.add_child(crown)
-
-	var eye := MeshInstance3D.new()
-	var em := BoxMesh.new(); em.size = Vector3(0.95, 0.24, 1.26)
-	eye.mesh = em; eye.position = Vector3(0.15, 1.95, 0)
-	eye.material_override = ProceduralTextures.get_emissive_material(eye_col, 2.5)
-	_visual_root.add_child(eye)
-
-	# Periodic elemental shield bubble (Glacier Warden & Sovereign)
 	_shield_mesh = MeshInstance3D.new()
-	var sm := SphereMesh.new(); sm.radius = 1.95; sm.height = 3.9
-	_shield_mesh.mesh = sm; _shield_mesh.position = Vector3(0, 1.5, 0)
+	var sm := SphereMesh.new(); sm.radius = 2.05; sm.height = 4.1
+	_shield_mesh.mesh = sm; _shield_mesh.position = Vector3(0, 1.65, 0)
 	_shield_mesh.material_override = ProceduralTextures.get_emissive_material(eye_col, 1.2, 0.28)
 	_shield_mesh.visible = false
 	add_child(_shield_mesh)
@@ -139,11 +129,12 @@ func _physics_process(delta: float) -> void:
 	_anim_time += delta
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
-		_body_mat.emission_enabled = true
-		_body_mat.emission = Color(1, 1, 1)
-		_body_mat.emission_energy_multiplier = 1.5
-	else:
-		_body_mat.emission_enabled = false
+		if not _flash_on:
+			_flash_on = true
+			ModelLoader.set_flash(_body_mats, true, Color(1, 1, 1), 1.45)
+	elif _flash_on and _dash_telegraph <= 0.0:
+		_flash_on = false
+		ModelLoader.set_flash(_body_mats, false)
 
 	_visual_root.rotation.y += _spin_speed * delta
 	_spin_speed = move_toward(_spin_speed, 0.0, delta * 9.0)
@@ -173,9 +164,8 @@ func _physics_process(delta: float) -> void:
 		# Clear 0.6s wind-up telegraph glow (RE woodkeep_bos.scl!)
 		_dash_telegraph -= delta
 		velocity.x = 0.0
-		_body_mat.emission_enabled = true
-		_body_mat.emission = Color(1.0, 0.55, 0.12)
-		_body_mat.emission_energy_multiplier = 1.9
+		_flash_on = true
+		ModelLoader.set_flash(_body_mats, true, Color(1.0, 0.55, 0.12), 1.9)
 		if _dash_telegraph <= 0.0:
 			_dash_timer = 0.72
 			_spin_speed = 18.0

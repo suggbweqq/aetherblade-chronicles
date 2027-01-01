@@ -34,6 +34,7 @@ func _run_all() -> void:
 	_test_enemy_and_boss_logic()
 	_test_player_combat_physics()
 	_test_ui_and_touch_controls()
+	_test_organic_glb_models()
 
 
 func _test_manifests() -> void:
@@ -207,3 +208,17 @@ func _test_ui_and_touch_controls() -> void:
 
 	hud.queue_free()
 	p.queue_free()
+
+
+func _test_organic_glb_models() -> void:
+	for glb_name in [
+		"hero_torso.glb", "hero_head.glb", "hero_cape.glb", "hero_limb.glb",
+		"npc_villager.glb",
+		"enemy_mossling.glb", "enemy_bat.glb", "enemy_charger.glb",
+		"enemy_snapper.glb", "enemy_wisp.glb", "enemy_knight.glb",
+		"boss_colossus.glb", "boss_glacier.glb", "boss_sovereign.glb"
+	]:
+		var inst := ModelLoader.instantiate_glb("res://resources/models/" + glb_name)
+		var meshes := ModelLoader.collect_meshes(inst)
+		_assert(meshes.size() >= 1, "GLB model loaded with mesh: %s" % glb_name)
+		inst.queue_free()

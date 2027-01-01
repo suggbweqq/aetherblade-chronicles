@@ -36,8 +36,8 @@ var _anim_time: float = 0.0
 var _flash_timer: float = 0.0
 
 var _visual_root: Node3D
-var _body_mesh: MeshInstance3D
-var _body_mat: StandardMaterial3D
+var _body_mats: Array[StandardMaterial3D] = []
+var _flash_on: bool = false
 var _eye_mat: StandardMaterial3D
 var _hp_bar_fill: MeshInstance3D
 var _hitbox: Hitbox3D
@@ -98,53 +98,33 @@ func _build_visuals() -> void:
 	_visual_root = Node3D.new()
 	add_child(_visual_root)
 
-	var col := Color(0.32, 0.68, 0.35)
+	var glb_path := "res://resources/models/enemy_mossling.glb"
+	var eye_y := 0.58
+	var eye_x := 0.34
+	var eye_col := Color(1.0, 0.84, 0.26)
 	match archetype:
-		"mossling": col = Color(0.3, 0.65, 0.34)
-		"gloom_bat": col = Color(0.28, 0.22, 0.42)
-		"horn_charger": col = Color(0.68, 0.32, 0.24)
-		"bramble_snap": col = Color(0.45, 0.24, 0.32)
-		"wisp_caster": col = Color(0.38, 0.55, 0.88)
-		"hollow_knight": col = Color(0.34, 0.37, 0.45)
+		"mossling": glb_path = "res://resources/models/enemy_mossling.glb"; eye_y = 0.56; eye_x = 0.36
+		"gloom_bat": glb_path = "res://resources/models/enemy_bat.glb"; eye_y = 0.96; eye_x = 0.22; eye_col = Color(1.0, 0.35, 0.4)
+		"horn_charger": glb_path = "res://resources/models/enemy_charger.glb"; eye_y = 0.72; eye_x = 0.62; eye_col = Color(1.0, 0.52, 0.22)
+		"bramble_snap": glb_path = "res://resources/models/enemy_snapper.glb"; eye_y = 1.08; eye_x = 0.32; eye_col = Color(1.0, 0.92, 0.42)
+		"wisp_caster": glb_path = "res://resources/models/enemy_wisp.glb"; eye_y = 1.25; eye_x = 0.26; eye_col = Color(0.42, 0.96, 1.0)
+		"hollow_knight": glb_path = "res://resources/models/enemy_knight.glb"; eye_y = 1.66; eye_x = 0.22; eye_col = Color(1.0, 0.34, 0.38)
 
-	_body_mat = StandardMaterial3D.new()
-	_body_mat.albedo_color = col
-	_body_mat.roughness = 0.65 if archetype != "hollow_knight" else 0.35
-	_body_mat.metallic = 0.55 if archetype == "hollow_knight" else 0.05
-	_eye_mat = ProceduralTextures.get_emissive_material(Color(1.0, 0.82, 0.25) if archetype != "wisp_caster" else Color(0.45, 0.95, 1.0), 2.2)
+	var model_inst := ModelLoader.instantiate_glb(glb_path)
+	if archetype == "hollow_knight":
+		model_inst.rotation.y = PI * 0.5
+	elif archetype == "gloom_bat":
+		model_inst.rotation.y = 0.25
+	_visual_root.add_child(model_inst)
+	_body_mats = ModelLoader.make_unique_materials(model_inst)
 
-	_body_mesh = MeshInstance3D.new()
-	if archetype == "gloom_bat":
-		var sph := SphereMesh.new(); sph.radius = 0.36; sph.height = 0.68
-		_body_mesh.mesh = sph
-		_body_mesh.position = Vector3(0, 0.95, 0)
-		var w1 := _add_part(Vector3(0.95, 0.1, 0.38), Vector3(0, 0.95, -0.05), _body_mat)
-		w1.name = "Wings"
-	elif archetype == "hollow_knight":
-		var bm := BoxMesh.new(); bm.size = Vector3(0.76, 1.28, 0.52)
-		_body_mesh.mesh = bm
-		_body_mesh.position = Vector3(0, 0.86, 0)
-		_add_part(Vector3(0.48, 0.46, 0.48), Vector3(0, 1.66, 0), _body_mat) # helm
-		_add_part(Vector3(0.14, 1.35, 0.08), Vector3(0.55, 0.95, 0.25), ProceduralTextures.get_simple_material(Color(0.76, 0.82, 0.88), 0.25, 0.85)) # blade
-	elif archetype == "bramble_snap":
-		var cm := CylinderMesh.new(); cm.top_radius = 0.45; cm.bottom_radius = 0.22; cm.height = 1.2
-		_body_mesh.mesh = cm
-		_body_mesh.position = Vector3(0, 0.6, 0)
-	elif archetype == "wisp_caster":
-		var sm := SphereMesh.new(); sm.radius = 0.42; sm.height = 0.84
-		_body_mesh.mesh = sm
-		_body_mesh.position = Vector3(0, 1.1, 0)
-	else:
-		var m := BoxMesh.new(); m.size = Vector3(0.78, 0.72, 0.62)
-		_body_mesh.mesh = m
-		_body_mesh.position = Vector3(0, 0.58, 0)
-		if archetype == "horn_charger":
-			_add_part(Vector3(0.28, 0.2, 0.16), Vector3(0.48, 0.84, 0), ProceduralTextures.get_simple_material(Color(0.95, 0.92, 0.82)))
-
-	_body_mesh.material_override = _body_mat
-	_visual_root.add_child(_body_mesh)
-	_add_part(Vector3(0.12, 0.08, 0.08), Vector3(0.28, 0.95 if _is_flying else 0.74, 0.22), _eye_mat)
-	_add_part(Vector3(0.12, 0.08, 0.08), Vector3(0.28, 0.95 if _is_flying else 0.74, -0.22), _eye_mat)
+	_eye_mat = ProceduralTextures.get_emissive_material(eye_col, 2.4)
+	for ez in [-0.11, 0.11]:
+		var eye := MeshInstance3D.new()
+		var es := SphereMesh.new(); es.radius = 0.06; es.height = 0.12
+		eye.mesh = es; eye.position = Vector3(eye_x, eye_y, ez)
+		eye.material_override = _eye_mat
+		_visual_root.add_child(eye)
 
 	# Floating minimal HP bar
 	var bar_bg := MeshInstance3D.new()
@@ -182,11 +162,12 @@ func _physics_process(delta: float) -> void:
 		_attack_cooldown -= delta
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
-		_body_mat.emission_enabled = true
-		_body_mat.emission = Color(1.0, 1.0, 1.0)
-		_body_mat.emission_energy_multiplier = 1.6
-	else:
-		_body_mat.emission_enabled = false
+		if not _flash_on:
+			_flash_on = true
+			ModelLoader.set_flash(_body_mats, true, Color(1.0, 1.0, 1.0), 1.5)
+	elif _flash_on:
+		_flash_on = false
+		ModelLoader.set_flash(_body_mats, false)
 
 	# Elemental status ticks
 	if _slow_timer > 0.0:

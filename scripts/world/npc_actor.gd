@@ -29,23 +29,13 @@ func setup(p_name: String, cloak_color: Color, p_lines: Array[String], cb: Calla
 
 	_body_pivot = Node3D.new()
 	add_child(_body_pivot)
-	var robe := MeshInstance3D.new()
-	var rm := CylinderMesh.new(); rm.top_radius = 0.24; rm.bottom_radius = 0.36; rm.height = 1.25
-	robe.mesh = rm; robe.position.y = 0.65
-	robe.material_override = ProceduralTextures.get_simple_material(cloak_color, 0.72)
-	_body_pivot.add_child(robe)
-
-	var head := MeshInstance3D.new()
-	var hm := SphereMesh.new(); hm.radius = 0.21; hm.height = 0.42
-	head.mesh = hm; head.position.y = 1.48
-	head.material_override = ProceduralTextures.get_simple_material(Color(0.92, 0.76, 0.62), 0.7)
-	_body_pivot.add_child(head)
-
-	var hat := MeshInstance3D.new()
-	var htm := BoxMesh.new(); htm.size = Vector3(0.42, 0.16, 0.42)
-	hat.mesh = htm; hat.position.y = 1.66
-	hat.material_override = ProceduralTextures.get_simple_material(cloak_color.darkened(0.35), 0.8)
-	_body_pivot.add_child(hat)
+	var npc_glb := ModelLoader.instantiate_glb("res://resources/models/npc_villager.glb")
+	_body_pivot.add_child(npc_glb)
+	var mats := ModelLoader.make_unique_materials(npc_glb)
+	if mats.size() >= 1:
+		mats[0].albedo_color = cloak_color.lightened(0.18)
+	if mats.size() >= 3:
+		mats[2].albedo_color = cloak_color
 
 	var name_lbl := Label3D.new()
 	name_lbl.text = npc_name
