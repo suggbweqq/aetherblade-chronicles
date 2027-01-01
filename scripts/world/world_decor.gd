@@ -351,28 +351,28 @@ static func add_volumetric_shafts(parent: Node3D, start_x: float, end_x: float, 
 static func add_ambient_particles(parent: Node3D, center: Vector3, theme: String) -> void:
 	var mult := GraphicsManager.particles_multiplier()
 	var col := Color(1.0, 0.92, 0.56, 0.76)
-	var mist_col := Color(0.85, 0.95, 0.78, 0.16)
+	var mist_col := Color(0.85, 0.95, 0.78, 0.06)
 	var grav := Vector3(0.0, -0.18, 0.0)
 	var mist_grav := Vector3(0.18, 0.04, 0.0)
 	match theme:
 		"snow", "ice_castle":
 			col = Color(0.92, 0.97, 1.0, 0.86); grav = Vector3(-0.85, -2.25, 0.0)
-			mist_col = Color(0.76, 0.92, 1.0, 0.18); mist_grav = Vector3(-0.55, -0.22, 0.0)
+			mist_col = Color(0.76, 0.92, 1.0, 0.07); mist_grav = Vector3(-0.55, -0.22, 0.0)
 		"castle":
 			col = Color(1.0, 0.50, 0.18, 0.90); grav = Vector3(0.25, 1.38, 0.0)
-			mist_col = Color(1.0, 0.34, 0.14, 0.16); mist_grav = Vector3(0.28, 0.42, 0.0)
+			mist_col = Color(1.0, 0.34, 0.14, 0.06); mist_grav = Vector3(0.28, 0.42, 0.0)
 		"cave":
 			col = Color(0.42, 0.94, 1.0, 0.76); grav = Vector3(0.0, 0.22, 0.0)
-			mist_col = Color(0.30, 0.76, 0.95, 0.17); mist_grav = Vector3(0.14, 0.08, 0.0)
+			mist_col = Color(0.30, 0.76, 0.95, 0.06); mist_grav = Vector3(0.14, 0.08, 0.0)
 		"sanctum":
 			col = Color(0.88, 0.62, 1.0, 0.84); grav = Vector3(0.0, 0.38, 0.0)
-			mist_col = Color(0.68, 0.42, 1.0, 0.18); mist_grav = Vector3(-0.18, 0.16, 0.0)
+			mist_col = Color(0.68, 0.42, 1.0, 0.07); mist_grav = Vector3(-0.18, 0.16, 0.0)
 		"graveyard":
 			col = Color(0.76, 0.68, 1.0, 0.66); grav = Vector3(0.36, 0.16, 0.0)
-			mist_col = Color(0.56, 0.50, 0.86, 0.18); mist_grav = Vector3(0.32, 0.06, 0.0)
+			mist_col = Color(0.56, 0.50, 0.86, 0.07); mist_grav = Vector3(0.32, 0.06, 0.0)
 		"interior":
 			col = Color(1.0, 0.84, 0.48, 0.64); grav = Vector3(0.08, 0.26, 0.0)
-			mist_col = Color(1.0, 0.78, 0.46, 0.12); mist_grav = Vector3(0.06, 0.12, 0.0)
+			mist_col = Color(1.0, 0.78, 0.46, 0.05); mist_grav = Vector3(0.06, 0.12, 0.0)
 
 	# Layer 1: Primary crisp glowing biome motes / embers / snow / fireflies
 	var cp := CPUParticles3D.new()
@@ -381,7 +381,7 @@ static func add_ambient_particles(parent: Node3D, center: Vector3, theme: String
 	cp.lifetime = 5.4
 	cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	cp.emission_box_extents = Vector3(28.0, 9.5, 6.0)
-	var qm := QuadMesh.new(); qm.size = Vector2(0.28, 0.28)
+	var qm := QuadMesh.new(); qm.size = Vector2(0.24, 0.24)
 	cp.mesh = qm
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = ProceduralTextures.get_glow_dot_texture()
@@ -394,20 +394,20 @@ static func add_ambient_particles(parent: Node3D, center: Vector3, theme: String
 	cp.gravity = grav
 	cp.initial_velocity_min = 0.18
 	cp.initial_velocity_max = 0.76
-	cp.scale_amount_min = 0.45
-	cp.scale_amount_max = 1.32
+	cp.scale_amount_min = 0.40
+	cp.scale_amount_max = 1.05
 	cp.emitting = true
 	parent.add_child(cp)
 
-	# Layer 2: Secondary larger volumetric dust/mist/ember wisps for atmospheric depth
+	# Layer 2: Soft atmospheric background mist wisps (kept deep behind gameplay plane so no bright orb overlaps Kael!)
 	if GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM:
 		var mist := CPUParticles3D.new()
-		mist.position = center + Vector3(0.0, -0.6, -1.2)
-		mist.amount = int(round(18.0 * mult))
-		mist.lifetime = 8.2
+		mist.position = center + Vector3(0.0, -0.4, -3.8)
+		mist.amount = int(round(16.0 * mult))
+		mist.lifetime = 8.4
 		mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		mist.emission_box_extents = Vector3(30.0, 6.5, 4.5)
-		var qm2 := QuadMesh.new(); qm2.size = Vector2(2.6, 2.6)
+		mist.emission_box_extents = Vector3(30.0, 6.5, 2.5)
+		var qm2 := QuadMesh.new(); qm2.size = Vector2(1.5, 1.5)
 		mist.mesh = qm2
 		var mat2 := StandardMaterial3D.new()
 		mat2.albedo_texture = ProceduralTextures.get_glow_dot_texture()
@@ -419,8 +419,8 @@ static func add_ambient_particles(parent: Node3D, center: Vector3, theme: String
 		mist.material_override = mat2
 		mist.gravity = mist_grav
 		mist.initial_velocity_min = 0.08
-		mist.initial_velocity_max = 0.32
-		mist.scale_amount_min = 0.85
-		mist.scale_amount_max = 1.75
+		mist.initial_velocity_max = 0.30
+		mist.scale_amount_min = 0.75
+		mist.scale_amount_max = 1.30
 		mist.emitting = true
 		parent.add_child(mist)

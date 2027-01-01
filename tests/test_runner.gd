@@ -289,3 +289,13 @@ func _test_pbr_and_postfx_features() -> void:
 	pfx.trigger_blur_pulse(0.01)
 	_assert(pfx.layer == 5 and pfx._mat != null, "PostFXOverlay Motion Blur & Color Grading initialized below HUD")
 	pfx.queue_free()
+
+	# Phase Shift bridge visual rails + hint + collision toggle
+	var ph_root := Node3D.new(); add_child(ph_root)
+	GameState.set_phase_mode(false)
+	var ph := WorldProps.add_phase_platform(ph_root, Vector3(0, -0.35, 0), Vector3(6.8, 0.7, 3.6))
+	_assert(ph.collision_layer == 0, "Phase platform starts non-solid before Phase Shift")
+	GameState.set_phase_mode(true)
+	_assert(ph.collision_layer == 1, "Phase platform becomes solid during Phase Shift")
+	GameState.set_phase_mode(false)
+	ph_root.queue_free()

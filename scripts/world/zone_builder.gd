@@ -555,8 +555,8 @@ static func _build_frost_citadel(root: Node3D, theme: String, vfx: VFXManager, p
 
 
 static func _build_eclipse_keep(root: Node3D, theme: String, vfx: VFXManager, proj: Node3D, pick: Node3D) -> Dictionary:
-	_add_block(root, Vector3(12, -2, 0), Vector3(30, 4, 4.5), theme)
-	_add_block(root, Vector3(46, -2, 0), Vector3(32, 4, 4.5), theme)
+	_add_block(root, Vector3(10.5, -2, 0), Vector3(27, 4, 4.5), theme)
+	_add_block(root, Vector3(46.5, -2, 0), Vector3(31, 4, 4.5), theme)
 	_add_block(root, Vector3(-5.5, 4, 0), Vector3(3, 18, 5), theme, false)
 	_add_block(root, Vector3(64, 4, 0), Vector3(3, 18, 5), theme, false)
 	WorldDecor.add_celestial_orb(root, Vector3(30, 9.6, -22.0), 3.6, Color(0.95, 0.28, 0.16), Color(1.0, 0.56, 0.22, 0.78), true)
@@ -568,8 +568,9 @@ static func _build_eclipse_keep(root: Node3D, theme: String, vfx: VFXManager, pr
 		WorldDecor.add_banner(root, Vector3(ax, 1.8, 0), Color(0.56, 0.12, 0.18), Color(0.92, 0.72, 0.28), -2.2)
 	WorldDecor.add_ambient_particles(root, Vector3(30, 4, 0), "castle")
 	WorldDecor.add_volumetric_shafts(root, 8.0, 52.0, 11.2, Color(1.0, 0.46, 0.22, 0.18), 4, -26.0, 14.0)
-	WorldProps.add_phase_platform(root, Vector3(28.5, 1.2, 0), Vector3(6.5, 0.9, 3.6))
-	WorldProps.add_hazard(root, Vector3(28.5, -2.5, 0), Vector3(9.0, 0.6, 3.4), Color(1.0, 0.30, 0.12), 18.0)
+	# Flush bridge-height Phase Shift bridge cleanly spanning the lava chasm (24.0..31.0)
+	WorldProps.add_phase_platform(root, Vector3(27.5, -0.35, 0), Vector3(6.8, 0.7, 3.6))
+	WorldProps.add_hazard(root, Vector3(27.5, -2.5, 0), Vector3(8.5, 0.6, 3.4), Color(1.0, 0.30, 0.12), 18.0)
 
 	WorldProps.add_portal(root, Vector3(-1.5, 0, 0), "frost_citadel", "from_keep", "Frost Citadel")
 	WorldProps.add_checkpoint(root, Vector3(3.5, 0, 0), "eclipse_keep", "from_citadel", vfx)

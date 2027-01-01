@@ -386,14 +386,48 @@ static func add_phase_platform(parent: Node3D, pos: Vector3, size: Vector3) -> S
 	body.add_child(col)
 	var m := MeshInstance3D.new()
 	var bm := BoxMesh.new(); bm.size = size; m.mesh = bm
-	m.material_override = ProceduralTextures.get_emissive_material(Color(0.68, 0.45, 1.0), 1.3, 0.16)
+	m.material_override = ProceduralTextures.get_emissive_material(Color(0.58, 0.38, 0.98), 0.75, 0.16)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(m)
-	body.collision_layer = 1 if GameState.phase_active else 0
+
+	# Glowing runic frame rails so players immediately recognize it as a Phase Shift bridge (not a broken pink slab!)
+	var edge_col := Color(0.76, 0.54, 1.0)
+	var edge_mat_off := ProceduralTextures.get_emissive_material(edge_col, 1.35, 0.62)
+	var edge_mat_on := ProceduralTextures.get_emissive_material(edge_col, 1.9, 0.95)
+	var init_active := GameState.phase_active
+	var edge_meshes: Array[MeshInstance3D] = []
+	for sy in [-size.y * 0.5 + 0.04, size.y * 0.5 - 0.04]:
+		for sz in [-size.z * 0.5 + 0.05, size.z * 0.5 - 0.05]:
+			var rail := MeshInstance3D.new(); var rbm := BoxMesh.new(); rbm.size = Vector3(size.x, 0.08, 0.08)
+			rail.mesh = rbm; rail.position = Vector3(0.0, sy, sz)
+			rail.material_override = edge_mat_on if init_active else edge_mat_off
+			rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			body.add_child(rail); edge_meshes.append(rail)
+	for sx in [-size.x * 0.5 + 0.04, size.x * 0.5 - 0.04]:
+		var end_r := MeshInstance3D.new(); var ebm := BoxMesh.new(); ebm.size = Vector3(0.08, size.y, 0.08)
+		end_r.mesh = ebm; end_r.position = Vector3(sx, 0.0, size.z * 0.5 - 0.05)
+		end_r.material_override = edge_mat_on if init_active else edge_mat_off
+		end_r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(end_r); edge_meshes.append(end_r)
+
+	var hint := Label3D.new()
+	hint.text = "[Phase Shift]"
+	hint.position = Vector3(0.0, size.y * 0.5 + 0.42, 0.0)
+	hint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hint.font_size = 24; hint.outline_size = 6; hint.pixel_size = 0.009
+	hint.modulate = Color(0.84, 0.68, 1.0, 0.85)
+	body.add_child(hint)
+
+	body.collision_layer = 1 if init_active else 0
+	hint.visible = not init_active
 
 	var update_fn := func(active: bool) -> void:
 		if not is_instance_valid(body): return
 		body.collision_layer = 1 if active else 0
-		m.material_override = ProceduralTextures.get_emissive_material(Color(0.68, 0.45, 1.0), 1.9 if active else 0.5, 0.88 if active else 0.18)
+		m.material_override = ProceduralTextures.get_emissive_material(Color(0.58, 0.38, 0.98), 1.55 if active else 0.75, 0.88 if active else 0.16)
+		for em in edge_meshes:
+			em.material_override = edge_mat_on if active else edge_mat_off
+		hint.visible = not active
 	GameState.phase_mode_changed.connect(update_fn)
 	body.tree_exiting.connect(func() -> void:
 		if GameState.phase_mode_changed.is_connected(update_fn):
