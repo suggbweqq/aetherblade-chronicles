@@ -29,7 +29,10 @@ func _ready() -> void:
 	add_child(_player)
 	_camera.target = _player
 	_player.camera_rumble_requested.connect(func(i: float, d: float) -> void: _camera.rumble(i, d))
-	_player.player_died.connect(func() -> void: _menu.call("show_death"))
+	_player.player_died.connect(func() -> void:
+		_hud.call("set_controls_visible", false)
+		_menu.call("show_death")
+	)
 
 	var hud_script: GDScript = load("res://scripts/ui/touch_hud.gd")
 	_hud = CanvasLayer.new()
@@ -42,12 +45,24 @@ func _ready() -> void:
 	_menu.set_script(menu_script)
 	add_child(_menu)
 
-	_hud.connect("pause_requested", func() -> void: _menu.call("open_tab", "stats"))
-	_hud.connect("menu_requested", func(tab: String) -> void: _menu.call("open_tab", tab))
+	_hud.connect("pause_requested", func() -> void:
+		_hud.call("set_controls_visible", false)
+		_menu.call("open_tab", "stats")
+	)
+	_hud.connect("menu_requested", func(tab: String) -> void:
+		_hud.call("set_controls_visible", false)
+		_menu.call("open_tab", tab)
+	)
+	_menu.connect("resume_requested", func() -> void:
+		_hud.call("set_controls_visible", true)
+	)
 	_menu.connect("respawn_requested", _respawn_at_checkpoint)
 
 	GameState.zone_transition_requested.connect(_transition_to_zone)
-	GameState.campaign_completed.connect(func() -> void: _menu.call("show_victory"))
+	GameState.campaign_completed.connect(func() -> void:
+		_hud.call("set_controls_visible", false)
+		_menu.call("show_victory")
+	)
 
 	_load_zone(GameState.current_zone, GameState.current_spawn)
 
@@ -58,6 +73,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _menu.visible:
 				_menu.call("close_all")
 			else:
+				_hud.call("set_controls_visible", false)
 				_menu.call("open_tab", "stats")
 
 
@@ -110,3 +126,4 @@ func _respawn_at_checkpoint() -> void:
 		_player.respawn_at(GameState.checkpoint_pos)
 	else:
 		_player.respawn_at(ZoneBuilder.get_spawn_pos(GameState.current_zone, GameState.current_spawn))
+	_hud.call("set_controls_visible", true)

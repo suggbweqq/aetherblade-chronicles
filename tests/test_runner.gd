@@ -33,6 +33,7 @@ func _run_all() -> void:
 	_test_zones_build_cleanly()
 	_test_enemy_and_boss_logic()
 	_test_player_combat_physics()
+	_test_ui_and_touch_controls()
 
 
 func _test_manifests() -> void:
@@ -157,4 +158,46 @@ func _test_player_combat_physics() -> void:
 	_assert(taken == 20.0 and GameState.health < hp_before, "Player receives damage and triggers i-frames")
 	var taken_iframe := p.receive_damage({"damage": 20.0, "knockback": Vector3.ZERO})
 	_assert(taken_iframe == 0.0, "Invulnerability frames block instant double hit")
+	p.queue_free()
+
+
+func _test_ui_and_touch_controls() -> void:
+	for script_path in [
+		"res://scripts/ui/main_menu_controller.gd",
+		"res://scripts/ui/game_world_controller.gd",
+		"res://scripts/ui/menu_overlay.gd",
+		"res://scripts/ui/touch_pad_button.gd",
+		"res://scripts/ui/touch_hud.gd"
+	]:
+		var scr: GDScript = load(script_path)
+		_assert(scr != null and scr.can_instantiate(), "UI script compiles: %s" % script_path.get_file())
+
+	var p := PlayerController.new()
+	add_child(p)
+	var hud_scr: GDScript = load("res://scripts/ui/touch_hud.gd")
+	var hud := CanvasLayer.new()
+	hud.set_script(hud_scr)
+	hud.set("player", p)
+	add_child(hud)
+
+	for vp_sz in [Vector2(1280, 720), Vector2(2400, 1080)]:
+		hud.call("layout_controls", vp_sz)
+		var btns: Dictionary = hud.call("get_touch_buttons")
+		_assert(btns.size() == 7, "All 7 touch controls exist at %dx%d" % [int(vp_sz.x), int(vp_sz.y)])
+		for key in btns.keys():
+			var b: Control = btns[key]
+			var inside := b != null and b.visible and b.size.x >= 50.0 and b.position.x >= 0.0 and b.position.y >= 0.0 and (b.position.x + b.size.x) <= vp_sz.x and (b.position.y + b.size.y) <= vp_sz.y
+			_assert(inside, "Touch control '%s' visible & in-bounds at %dx%d" % [key, int(vp_sz.x), int(vp_sz.y)])
+
+	# Verify button signals actually drive PlayerController
+	hud.call("_on_right_down")
+	hud.call("_process", 0.016)
+	_assert(p.touch_move_x > 0.5, "Right button sets positive touch_move_x")
+	hud.call("_on_right_up")
+	hud.call("_on_attack_down")
+	_assert(p.get("_attack_timer") > 0.0, "HIT button triggers player attack")
+	hud.call("_on_jump_down")
+	_assert(p.get("_jump_buffer_timer") > 0.0, "JUMP button triggers jump buffer")
+
+	hud.queue_free()
 	p.queue_free()

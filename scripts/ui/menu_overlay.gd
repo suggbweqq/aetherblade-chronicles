@@ -102,7 +102,10 @@ func _build_ui() -> void:
 	_death_overlay = ColorRect.new(); _death_overlay.visible = false
 	_death_overlay.set_anchors_preset(Control.PRESET_FULL_RECT); _death_overlay.color = Color(0.18, 0.02, 0.04, 0.85)
 	add_child(_death_overlay)
-	var dv := VBoxContainer.new(); dv.set_anchors_preset(Control.PRESET_CENTER); dv.position = Vector2(-180, -90); dv.alignment = BoxContainer.ALIGNMENT_CENTER
+	var dv := VBoxContainer.new()
+	dv.set_anchors_preset(Control.PRESET_CENTER)
+	dv.offset_left = -200; dv.offset_right = 200; dv.offset_top = -80; dv.offset_bottom = 80
+	dv.alignment = BoxContainer.ALIGNMENT_CENTER
 	var dl := Label.new(); dl.text = "FALLEN IN BATTLE"; dl.add_theme_font_size_override("font_size", 38); dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var rb := Button.new(); rb.text = "RESPAWN AT WAYSTONE"; rb.custom_minimum_size = Vector2(280, 48)
 	rb.pressed.connect(func() -> void: visible = false; GameState.is_paused = false; respawn_requested.emit())
@@ -112,7 +115,10 @@ func _build_ui() -> void:
 	_victory_overlay = ColorRect.new(); _victory_overlay.visible = false
 	_victory_overlay.set_anchors_preset(Control.PRESET_FULL_RECT); _victory_overlay.color = Color(0.05, 0.12, 0.18, 0.88)
 	add_child(_victory_overlay)
-	var vv := VBoxContainer.new(); vv.set_anchors_preset(Control.PRESET_CENTER); vv.position = Vector2(-240, -110); vv.alignment = BoxContainer.ALIGNMENT_CENTER
+	var vv := VBoxContainer.new()
+	vv.set_anchors_preset(Control.PRESET_CENTER)
+	vv.offset_left = -260; vv.offset_right = 260; vv.offset_top = -95; vv.offset_bottom = 95
+	vv.alignment = BoxContainer.ALIGNMENT_CENTER
 	var vl := Label.new(); vl.text = "VAELORIA RESTORED!"; vl.add_theme_font_size_override("font_size", 40); vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var vsub := Label.new(); vsub.text = "The Eclipse Sovereign has fallen. Free roam unlocked!"; vsub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var vc := Button.new(); vc.text = "CONTINUE EXPLORING"; vc.custom_minimum_size = Vector2(280, 48)
