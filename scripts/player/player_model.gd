@@ -1,6 +1,6 @@
 class_name PlayerModel
 extends Node3D
-## Sculpted articulated 3D hero rig (Kael) with multi-joint sword choreography & curved crescent slash arc.
+## Sculpted articulated 3D hero rig (Kael) with multi-joint sword choreography & blazing additive crescent slash arc.
 
 var root_pivot: Node3D
 var body_pivot: Node3D
@@ -17,6 +17,7 @@ var sword_pivot: Node3D
 var sword_blade: MeshInstance3D
 var sword_glow: MeshInstance3D
 var slash_arc: MeshInstance3D
+var slash_arc_core: MeshInstance3D
 var wisp_pivot: Node3D
 var wisp_mesh: MeshInstance3D
 
@@ -25,6 +26,7 @@ var _trim_mat: StandardMaterial3D
 var _blade_mat: StandardMaterial3D
 var _glow_mat: StandardMaterial3D
 var _slash_mat: StandardMaterial3D
+var _slash_core_mat: StandardMaterial3D
 var _body_mats: Array[StandardMaterial3D] = []
 var _flash_on: bool = false
 var _flash_timer: float = 0.0
@@ -39,21 +41,21 @@ func _ready() -> void:
 	_build_rig()
 	GameState.equipment_changed.connect(refresh_equipment)
 	refresh_equipment()
+	_apply_heroic_idle_pose()
 
 
 func _build_sculpted_blade() -> ArrayMesh:
-	# Diamond cross-section tapered sword blade pointing +Y (length 1.38m)
+	# Diamond cross-section tapered sword blade pointing +Y (length 1.44m)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	var y0 := 0.14   # base above crossguard
-	var ym := 1.06   # fuller taper start
-	var yt := 1.52   # sharp tip
-	var w0 := 0.095  # half-width at base
-	var wm := 0.072  # half-width near tip
-	var th := 0.036  # half-thickness ridge
+	var y0 := 0.14
+	var ym := 1.12
+	var yt := 1.58
+	var w0 := 0.10
+	var wm := 0.075
+	var th := 0.038
 
-	# Vertices around base & mid sections
 	var b_l := Vector3(-w0, y0, 0.0)
 	var b_r := Vector3(w0, y0, 0.0)
 	var b_f := Vector3(0.0, y0, th)
@@ -66,12 +68,10 @@ func _build_sculpted_blade() -> ArrayMesh:
 
 	var tip := Vector3(0.0, yt, 0.0)
 
-	# 4 facets (base -> mid)
 	_tri_quad(st, b_l, b_f, m_f, m_l)
 	_tri_quad(st, b_f, b_r, m_r, m_f)
 	_tri_quad(st, b_r, b_b, m_b, m_r)
 	_tri_quad(st, b_b, b_l, m_l, m_b)
-	# 4 facets (mid -> tip)
 	st.add_vertex(m_l); st.add_vertex(m_f); st.add_vertex(tip)
 	st.add_vertex(m_f); st.add_vertex(m_r); st.add_vertex(tip)
 	st.add_vertex(m_r); st.add_vertex(m_b); st.add_vertex(tip)
@@ -81,28 +81,26 @@ func _build_sculpted_blade() -> ArrayMesh:
 	return st.commit()
 
 
-func _build_crescent_arc() -> ArrayMesh:
-	# Swept curved crescent slash ribbon in the local X-Y gameplay plane
+func _build_crescent_arc(inner_r: float = 0.78, outer_r: float = 2.08, deg_span: float = 152.0) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs := 18
-	var inner_r := 0.85
-	var outer_r := 1.98
-	var a0 := deg_to_rad(-68.0)
-	var a1 := deg_to_rad(74.0)
+	var segs := 22
+	var a0 := deg_to_rad(-deg_span * 0.48)
+	var a1 := deg_to_rad(deg_span * 0.52)
 	for i in range(segs):
 		var t0 := float(i) / float(segs)
 		var t1 := float(i + 1) / float(segs)
 		var ang0 := lerpf(a0, a1, t0)
 		var ang1 := lerpf(a0, a1, t1)
-		var w0 := sin(t0 * PI) # tapers cleanly to sharp crescent points!
-		var w1 := sin(t1 * PI)
-		var r_in0 := lerpf(outer_r - 0.12, inner_r, w0)
-		var r_in1 := lerpf(outer_r - 0.12, inner_r, w1)
+		var w0 := pow(sin(t0 * PI), 0.72)
+		var w1 := pow(sin(t1 * PI), 0.72)
+		var r_in0 := lerpf(outer_r - 0.08, inner_r, w0)
+		var r_in1 := lerpf(outer_r - 0.08, inner_r, w1)
 		var p0 := Vector3(cos(ang0) * r_in0, sin(ang0) * r_in0, 0.0)
 		var p1 := Vector3(cos(ang0) * outer_r, sin(ang0) * outer_r, 0.0)
 		var p2 := Vector3(cos(ang1) * outer_r, sin(ang1) * outer_r, 0.0)
 		var p3 := Vector3(cos(ang1) * r_in1, sin(ang1) * r_in1, 0.0)
+		# v=0 inner fade -> v=1 blazing outer razor edge!
 		st.set_uv(Vector2(t0, 0.0)); st.add_vertex(p0)
 		st.set_uv(Vector2(t0, 1.0)); st.add_vertex(p1)
 		st.set_uv(Vector2(t1, 1.0)); st.add_vertex(p2)
@@ -123,22 +121,37 @@ func _build_rig() -> void:
 	root_pivot.name = "RootPivot"
 	add_child(root_pivot)
 
-	# Curved crescent slash ribbon attached to root (sweeps cleanly in side-view Z=0 plane!)
+	# Blazing additive dual-layer crescent slash ribbon (electric outer aura + white-hot core edge!)
+	var slash_tex := ProceduralTextures.get_slash_texture()
 	slash_arc = MeshInstance3D.new()
-	slash_arc.mesh = _build_crescent_arc()
-	slash_arc.position = Vector3(0.42, 1.02, 0.14)
+	slash_arc.mesh = _build_crescent_arc(0.76, 2.12, 158.0)
+	slash_arc.position = Vector3(0.42, 1.06, 0.25)
 	_slash_mat = StandardMaterial3D.new()
-	_slash_mat.albedo_color = Color(0.55, 0.9, 1.0, 0.0)
-	_slash_mat.emission_enabled = true
-	_slash_mat.emission = Color(0.55, 0.92, 1.0)
-	_slash_mat.emission_energy_multiplier = 2.8
+	_slash_mat.albedo_texture = slash_tex
+	_slash_mat.albedo_color = Color(0.55, 0.92, 1.0, 0.0)
 	_slash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_slash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_slash_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_slash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_slash_mat.no_depth_test = false
 	slash_arc.material_override = _slash_mat
 	slash_arc.visible = false
 	slash_arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(slash_arc)
+
+	slash_arc_core = MeshInstance3D.new()
+	slash_arc_core.mesh = _build_crescent_arc(1.62, 2.10, 148.0)
+	slash_arc_core.position = Vector3(0.0, 0.0, 0.03)
+	_slash_core_mat = StandardMaterial3D.new()
+	_slash_core_mat.albedo_texture = slash_tex
+	_slash_core_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
+	_slash_core_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_slash_core_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_slash_core_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_slash_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	slash_arc_core.material_override = _slash_core_mat
+	slash_arc_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	slash_arc.add_child(slash_arc_core)
 
 	body_pivot = Node3D.new()
 	body_pivot.position = Vector3(0.0, 0.9, 0.0)
@@ -146,33 +159,30 @@ func _build_rig() -> void:
 
 	_tunic_mat = StandardMaterial3D.new()
 	_tunic_mat.albedo_color = Color(0.17, 0.35, 0.48)
-	_tunic_mat.roughness = 0.58
+	_tunic_mat.roughness = 0.56
 
 	_trim_mat = StandardMaterial3D.new()
-	_trim_mat.albedo_color = Color(0.86, 0.72, 0.28)
-	_trim_mat.metallic = 0.72
-	_trim_mat.roughness = 0.28
+	_trim_mat.albedo_color = Color(0.90, 0.76, 0.30)
+	_trim_mat.metallic = 0.78
+	_trim_mat.roughness = 0.24
 
-	var skin_mat := ProceduralTextures.get_simple_material(Color(0.93, 0.77, 0.63), 0.7)
-	var boot_mat := ProceduralTextures.get_simple_material(Color(0.24, 0.16, 0.12), 0.84)
-	var hair_mat := ProceduralTextures.get_simple_material(Color(0.16, 0.11, 0.09), 0.78)
-	var eye_mat := ProceduralTextures.get_emissive_material(Color(0.55, 0.94, 1.0), 2.0)
+	var skin_mat := ProceduralTextures.get_simple_material(Color(0.94, 0.78, 0.64), 0.66)
+	var belt_mat := ProceduralTextures.get_simple_material(Color(0.24, 0.16, 0.12), 0.80)
 
-	# Hip/belt anchor
-	_add_box(body_pivot, Vector3(0.46, 0.2, 0.34), Vector3(0, -0.14, 0), boot_mat)
-	_add_box(body_pivot, Vector3(0.52, 0.11, 0.38), Vector3(0, -0.1, 0), _trim_mat)
+	# Belt & buckle
+	_add_box(body_pivot, Vector3(0.46, 0.18, 0.34), Vector3(0, -0.14, 0), belt_mat)
+	_add_box(body_pivot, Vector3(0.52, 0.10, 0.38), Vector3(0, -0.1, 0), _trim_mat)
 
-	# Independent spine pivot for hero torso twist during sword combos (REAL sculpted .glb mesh!)
+	# Spine pivot (.glb sculpted torso + pauldrons)
 	spine_pivot = Node3D.new()
 	spine_pivot.position = Vector3(0.0, -0.1, 0.0)
 	body_pivot.add_child(spine_pivot)
 
 	var torso_glb := ModelLoader.instantiate_glb("res://resources/models/hero_torso.glb")
-	torso_glb.rotation.y = PI * 0.0 # faces +Z in local rig space
 	spine_pivot.add_child(torso_glb)
 	_body_mats.append_array(ModelLoader.make_unique_materials(torso_glb))
 
-	# Flowing scalloped cloth cape (.glb)
+	# Flowing scalloped cape (.glb)
 	cape_pivot = Node3D.new()
 	cape_pivot.position = Vector3(0.0, 0.50, -0.14)
 	spine_pivot.add_child(cape_pivot)
@@ -180,15 +190,15 @@ func _build_rig() -> void:
 	cape_pivot.add_child(cape_glb)
 	_body_mats.append_array(ModelLoader.make_unique_materials(cape_glb))
 
-	# Sculpted head + painted expressive eyes/face + swept hair locks (.glb)
+	# Fixed sculpted head + crown hair (.glb) facing straight forward (+Z)
 	head_pivot = Node3D.new()
-	head_pivot.position = Vector3(0.0, 0.84, 0.02)
+	head_pivot.position = Vector3(0.0, 0.85, 0.02)
 	spine_pivot.add_child(head_pivot)
 	var head_glb := ModelLoader.instantiate_glb("res://resources/models/hero_head.glb")
 	head_pivot.add_child(head_glb)
 	_body_mats.append_array(ModelLoader.make_unique_materials(head_glb))
 
-	# Smooth tapered organic legs (.glb)
+	# Organic tapered legs + rounded cuffed adventurer boots (.glb!)
 	left_leg = Node3D.new()
 	left_leg.position = Vector3(-0.14, -0.16, 0.0)
 	body_pivot.add_child(left_leg)
@@ -197,9 +207,11 @@ func _build_rig() -> void:
 	left_leg.add_child(ll_u)
 	var ll_b := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
 	ll_b.position = Vector3(0, -0.30, 0.02)
-	ll_b.scale = Vector3(1.08, 1.15, 1.18)
+	ll_b.scale = Vector3(1.08, 1.06, 1.16)
 	left_leg.add_child(ll_b)
-	_add_box(left_leg, Vector3(0.2, 0.16, 0.28), Vector3(0, -0.64, 0.05), boot_mat)
+	var lboot := ModelLoader.instantiate_glb("res://resources/models/hero_boot.glb")
+	lboot.position = Vector3(0, -0.74, 0.02)
+	left_leg.add_child(lboot)
 
 	right_leg = Node3D.new()
 	right_leg.position = Vector3(0.14, -0.16, 0.0)
@@ -209,11 +221,13 @@ func _build_rig() -> void:
 	right_leg.add_child(rl_u)
 	var rl_b := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
 	rl_b.position = Vector3(0, -0.30, 0.02)
-	rl_b.scale = Vector3(1.08, 1.15, 1.18)
+	rl_b.scale = Vector3(1.08, 1.06, 1.16)
 	right_leg.add_child(rl_b)
-	_add_box(right_leg, Vector3(0.2, 0.16, 0.28), Vector3(0, -0.64, 0.05), boot_mat)
+	var rboot := ModelLoader.instantiate_glb("res://resources/models/hero_boot.glb")
+	rboot.position = Vector3(0, -0.74, 0.02)
+	right_leg.add_child(rboot)
 
-	# Smooth tapered organic arms + forearms (.glb)
+	# Smooth organic arms & forearms (.glb)
 	left_arm = Node3D.new()
 	left_arm.position = Vector3(-0.34, 0.46, 0.0)
 	spine_pivot.add_child(left_arm)
@@ -226,7 +240,7 @@ func _build_rig() -> void:
 	var la_f := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
 	la_f.scale = Vector3(0.86, 0.92, 0.86)
 	left_forearm.add_child(la_f)
-	var lhand := MeshInstance3D.new(); var lhs := SphereMesh.new(); lhs.radius = 0.08; lhs.height = 0.16
+	var lhand := MeshInstance3D.new(); var lhs := SphereMesh.new(); lhs.radius = 0.082; lhs.height = 0.164
 	lhand.mesh = lhs; lhand.position = Vector3(0, -0.29, 0); lhand.material_override = skin_mat
 	left_forearm.add_child(lhand)
 
@@ -242,34 +256,35 @@ func _build_rig() -> void:
 	var ra_f := ModelLoader.instantiate_glb("res://resources/models/hero_limb.glb")
 	ra_f.scale = Vector3(0.86, 0.92, 0.86)
 	right_forearm.add_child(ra_f)
-	var rhand := MeshInstance3D.new(); var rhs := SphereMesh.new(); rhs.radius = 0.08; rhs.height = 0.16
+	var rhand := MeshInstance3D.new(); var rhs := SphereMesh.new(); rhs.radius = 0.082; rhs.height = 0.164
 	rhand.mesh = rhs; rhand.position = Vector3(0, -0.29, 0); rhand.material_override = skin_mat
 	right_forearm.add_child(rhand)
 
 	sword_pivot = Node3D.new()
-	sword_pivot.position = Vector3(0.0, -0.28, 0.04)
+	sword_pivot.position = Vector3(0.0, -0.28, 0.03)
 	right_forearm.add_child(sword_pivot)
 
-	# Wrapped hilt, pommel, flared crossguard
-	_add_box(sword_pivot, Vector3(0.075, 0.28, 0.075), Vector3(0, -0.02, 0), boot_mat)
-	var pommel := MeshInstance3D.new(); var pms := SphereMesh.new(); pms.radius = 0.068; pms.height = 0.136
+	# Wrapped hilt, pommel, sculpted flared crossguard
+	_add_box(sword_pivot, Vector3(0.075, 0.28, 0.075), Vector3(0, -0.02, 0), belt_mat)
+	var pommel := MeshInstance3D.new(); var pms := SphereMesh.new(); pms.radius = 0.072; pms.height = 0.144
 	pommel.mesh = pms; pommel.position = Vector3(0, -0.17, 0); pommel.material_override = _trim_mat
 	sword_pivot.add_child(pommel)
-	_add_box(sword_pivot, Vector3(0.42, 0.07, 0.13), Vector3(0, 0.13, 0), _trim_mat)
-	_add_box(sword_pivot, Vector3(0.08, 0.12, 0.08), Vector3(-0.22, 0.15, 0), _trim_mat)
-	_add_box(sword_pivot, Vector3(0.08, 0.12, 0.08), Vector3(0.22, 0.15, 0), _trim_mat)
+	_add_box(sword_pivot, Vector3(0.44, 0.075, 0.13), Vector3(0, 0.13, 0), _trim_mat)
+	_add_box(sword_pivot, Vector3(0.085, 0.13, 0.085), Vector3(-0.23, 0.15, 0), _trim_mat)
+	_add_box(sword_pivot, Vector3(0.085, 0.13, 0.085), Vector3(0.23, 0.15, 0), _trim_mat)
 
 	_blade_mat = StandardMaterial3D.new()
-	_blade_mat.albedo_color = Color(0.86, 0.91, 0.95)
-	_blade_mat.metallic = 0.88
-	_blade_mat.roughness = 0.16
+	_blade_mat.albedo_color = Color(0.88, 0.93, 0.98)
+	_blade_mat.metallic = 0.92
+	_blade_mat.roughness = 0.14
 
 	_glow_mat = StandardMaterial3D.new()
-	_glow_mat.albedo_color = Color(0.55, 0.88, 1.0, 0.32)
+	_glow_mat.albedo_color = Color(0.55, 0.92, 1.0, 0.34)
 	_glow_mat.emission_enabled = true
-	_glow_mat.emission = Color(0.55, 0.88, 1.0)
-	_glow_mat.emission_energy_multiplier = 1.65
+	_glow_mat.emission = Color(0.55, 0.92, 1.0)
+	_glow_mat.emission_energy_multiplier = 2.0
 	_glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glow_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 
 	var sculpted := _build_sculpted_blade()
 	sword_blade = MeshInstance3D.new()
@@ -279,7 +294,7 @@ func _build_rig() -> void:
 
 	sword_glow = MeshInstance3D.new()
 	sword_glow.mesh = sculpted
-	sword_glow.scale = Vector3(1.32, 1.03, 1.35)
+	sword_glow.scale = Vector3(1.36, 1.04, 1.38)
 	sword_glow.material_override = _glow_mat
 	sword_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sword_pivot.add_child(sword_glow)
@@ -294,6 +309,17 @@ func _build_rig() -> void:
 	wisp_mesh.visible = false
 	wisp_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wisp_pivot.add_child(wisp_mesh)
+
+
+func _apply_heroic_idle_pose() -> void:
+	# Right-hand-rule verified: rx=-0.38 tilts arm slightly forward; sx=+0.78 holds blade proudly up-forward!
+	spine_pivot.rotation = Vector3(0.03, 0.08, 0.0)
+	right_arm.rotation = Vector3(-0.36, -0.06, -0.14)
+	right_forearm.rotation = Vector3(-0.56, 0.0, 0.0)
+	sword_pivot.rotation = Vector3(1.22, 0.0, 0.0) # net blade pitch ~+0.30 rad (up & proudly forward!)
+	left_arm.rotation = Vector3(0.12, 0.0, 0.14)
+	left_forearm.rotation = Vector3(-0.32, 0.0, 0.0)
+	cape_pivot.rotation = Vector3(0.14, 0.0, 0.0)
 
 
 func _add_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
@@ -311,16 +337,15 @@ func refresh_equipment() -> void:
 	var w := GameData.get_weapon(GameState.equipped_weapon)
 	var a := GameData.get_armor(GameState.equipped_armor)
 	var bc := GameData.parse_color(str(w.get("color", "#cfd8dc")))
-	var gc := GameData.parse_color(str(w.get("glow", "#90caf9")))
+	var gc := GameData.parse_color(str(w.get("glow", "#64d8ff")))
 	var reach := float(w.get("reach", 1.65))
 	var scale_len := clampf(reach / 1.65, 0.96, 1.48)
 	var scale_w := 1.0 + float(w.get("tier", 1) - 1) * 0.12
 	sword_blade.scale = Vector3(scale_w, scale_len, 1.0)
-	sword_glow.scale = Vector3(scale_w * 1.32, scale_len * 1.03, 1.35)
+	sword_glow.scale = Vector3(scale_w * 1.36, scale_len * 1.04, 1.38)
 	_blade_mat.albedo_color = bc
-	_glow_mat.albedo_color = Color(gc.r, gc.g, gc.b, 0.34)
+	_glow_mat.albedo_color = Color(gc.r, gc.g, gc.b, 0.36)
 	_glow_mat.emission = gc
-	_slash_mat.emission = gc
 	_slash_mat.albedo_color = Color(gc.r, gc.g, gc.b, _slash_mat.albedo_color.a)
 
 	_tunic_mat.albedo_color = GameData.parse_color(str(a.get("color", "#2b5876")))
@@ -334,7 +359,7 @@ func refresh_equipment() -> void:
 		wisp_mesh.visible = true
 		wisp_mesh.material_override = ProceduralTextures.get_emissive_material(cc, 2.2)
 		_glow_mat.emission = gc.lerp(cc, 0.5)
-		_slash_mat.emission = gc.lerp(cc, 0.5)
+		_slash_mat.albedo_color = Color(gc.lerp(cc, 0.5).r, gc.lerp(cc, 0.5).g, gc.lerp(cc, 0.5).b, _slash_mat.albedo_color.a)
 	else:
 		wisp_mesh.visible = false
 
@@ -378,7 +403,6 @@ func update_pose(delta: float, vel: Vector3, on_ground: bool, facing: float, is_
 	var spd := absf(vel.x)
 	var run_ratio := clampf(spd / 8.4, 0.0, 1.35)
 
-	# Lower body / locomotion (runs smoothly even during upper-body sword slash!)
 	if double_jump_spin > 0.0:
 		body_pivot.rotation.x = double_jump_spin * TAU
 	else:
@@ -386,8 +410,8 @@ func update_pose(delta: float, vel: Vector3, on_ground: bool, facing: float, is_
 
 	if on_ground and spd > 0.6:
 		var cycle := _anim_time * 14.2 * clampf(run_ratio, 0.65, 1.35)
-		left_leg.rotation.x = sin(cycle) * 0.82 * run_ratio
-		right_leg.rotation.x = -sin(cycle) * 0.82 * run_ratio
+		left_leg.rotation.x = sin(cycle) * 0.80 * run_ratio
+		right_leg.rotation.x = -sin(cycle) * 0.80 * run_ratio
 		body_pivot.position.y = 0.9 + absf(cos(cycle)) * 0.08 * run_ratio
 		cape_pivot.rotation.x = lerpf(cape_pivot.rotation.x, 0.64 * run_ratio + sin(cycle * 2.0) * 0.09, delta * 14.0)
 		_step_accum += delta * spd
@@ -395,101 +419,103 @@ func update_pose(delta: float, vel: Vector3, on_ground: bool, facing: float, is_
 			_step_accum = 0.0
 			AudioManager.play_sfx("step", 0.14)
 	elif on_ground:
-		var breath := sin(_anim_time * 2.8)
-		left_leg.rotation.x = lerpf(left_leg.rotation.x, -0.14 if _swing_kind > 0 else 0.0, delta * 16.0)
-		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.26 if _swing_kind > 0 else 0.0, delta * 16.0)
+		var breath := sin(_anim_time * 2.6)
+		left_leg.rotation.x = lerpf(left_leg.rotation.x, -0.18 if _swing_kind > 0 else -0.05, delta * 16.0)
+		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.24 if _swing_kind > 0 else 0.08, delta * 16.0)
 		body_pivot.position.y = 0.9 + breath * 0.022
-		cape_pivot.rotation.x = lerpf(cape_pivot.rotation.x, 0.12 + breath * 0.04, delta * 10.0)
+		cape_pivot.rotation.x = lerpf(cape_pivot.rotation.x, 0.16 + breath * 0.05, delta * 10.0)
 	else:
 		left_leg.rotation.x = lerpf(left_leg.rotation.x, -0.45 if vel.y > 0.0 else 0.28, delta * 12.0)
 		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.36 if vel.y > 0.0 else -0.22, delta * 12.0)
 		body_pivot.position.y = lerpf(body_pivot.position.y, 0.95, delta * 12.0)
 		cape_pivot.rotation.x = lerpf(cape_pivot.rotation.x, 0.9 if vel.y < 0.0 else 0.4, delta * 12.0)
 
-	# Upper body multi-joint sword choreography (inspired by Swordigo's 14-frame 22-bone whip!)
+	# Upper body multi-joint sword choreography (right-hand-rule verified so blade sweeps prominently IN FRONT!)
 	if _swing_kind > 0:
 		_swing_time += delta
 		var p := clampf(_swing_time / _swing_dur, 0.0, 1.0)
-		# Crisp fast ease: quick wind-up (0..0.18), explosive whip (0.18..0.62), follow-through (0.62..1.0)
 		var whip := 0.0
-		if p < 0.18:
-			whip = -0.22 * (p / 0.18)
-		elif p < 0.62:
-			var t := (p - 0.18) / 0.44
-			whip = lerpf(-0.22, 1.05, 1.0 - pow(1.0 - t, 3.0))
+		if p < 0.16:
+			whip = -0.18 * (p / 0.16)
+		elif p < 0.58:
+			var t := (p - 0.16) / 0.42
+			whip = lerpf(-0.18, 1.06, 1.0 - pow(1.0 - t, 3.0))
 		else:
-			var t := (p - 0.62) / 0.38
-			whip = lerpf(1.05, 0.92, t)
+			var t := (p - 0.58) / 0.42
+			whip = lerpf(1.06, 0.94, t)
 
 		var arc_alpha := 0.0
-		if p >= 0.12 and p <= 0.72:
-			arc_alpha = sin(((p - 0.12) / 0.60) * PI) * 0.88
+		if p >= 0.10 and p <= 0.78:
+			arc_alpha = sin(((p - 0.10) / 0.68) * PI)
 
 		var w_reach := float(GameData.get_weapon(GameState.equipped_weapon).get("reach", 1.65))
 		var arc_s := clampf(w_reach / 1.65, 0.96, 1.48)
-		slash_arc.position = Vector3(facing * 0.48, 1.02, 0.18)
+		slash_arc.position = Vector3(facing * 0.46, 1.05, 0.28)
 
 		if _swing_kind == 1:
-			# Combo 1: Diagonal downward cleave (torso twists forward, wrist snaps blade out!)
-			spine_pivot.rotation = Vector3(lerpf(-0.18, 0.24, whip), lerpf(-0.55, 0.68, whip), 0.0)
-			right_arm.rotation = Vector3(lerpf(-2.15, 0.45, whip), lerpf(-0.3, 0.55, whip), lerpf(-0.35, -0.15, whip))
-			right_forearm.rotation = Vector3(lerpf(-0.9, -0.05, whip), 0.0, 0.0)
-			sword_pivot.rotation = Vector3(lerpf(0.25, 1.48, whip), 0.0, 0.0)
-			left_arm.rotation = Vector3(lerpf(-0.5, 0.65, whip), 0.0, -0.25)
+			# Combo 1: High overhead -> bold forward diagonal cleave (blade extends straight into blazing cyan crescent!)
+			spine_pivot.rotation = Vector3(lerpf(-0.14, 0.22, whip), lerpf(-0.35, 0.42, whip), 0.0)
+			right_arm.rotation = Vector3(lerpf(-2.65, -0.82, whip), lerpf(-0.15, 0.22, whip), -0.16)
+			right_forearm.rotation = Vector3(lerpf(-0.55, -0.05, whip), 0.0, 0.0)
+			sword_pivot.rotation = Vector3(lerpf(2.25, 2.72, whip), 0.0, 0.0)
+			left_arm.rotation = Vector3(lerpf(-0.4, 0.55, whip), 0.0, 0.22)
 			left_forearm.rotation = Vector3(-0.35, 0.0, 0.0)
-			cape_pivot.rotation.y = lerpf(0.28, -0.42, whip)
+			cape_pivot.rotation.y = lerpf(0.24, -0.36, whip)
 			slash_arc.scale = Vector3(facing * arc_s, arc_s, 1.0)
-			slash_arc.rotation = Vector3(0.0, 0.0, facing * lerpf(0.35, -0.42, whip))
+			slash_arc.rotation = Vector3(0.0, 0.0, facing * lerpf(0.32, -0.38, whip))
 		elif _swing_kind == 2:
-			# Combo 2: Sweeping rising backhand cleave (opposite torso twist & wrist flick!)
-			spine_pivot.rotation = Vector3(lerpf(0.22, -0.12, whip), lerpf(0.72, -0.68, whip), 0.0)
-			right_arm.rotation = Vector3(lerpf(0.55, -1.9, whip), lerpf(0.6, -0.35, whip), lerpf(0.3, -0.4, whip))
-			right_forearm.rotation = Vector3(lerpf(-0.1, -0.65, whip), 0.0, 0.0)
-			sword_pivot.rotation = Vector3(lerpf(1.42, 0.72, whip), 0.0, 0.0)
-			left_arm.rotation = Vector3(lerpf(0.7, -0.5, whip), 0.0, -0.22)
+			# Combo 2: Low forward sweep -> soaring rising cleave!
+			spine_pivot.rotation = Vector3(lerpf(0.18, -0.14, whip), lerpf(0.45, -0.38, whip), 0.0)
+			right_arm.rotation = Vector3(lerpf(-0.52, -2.25, whip), lerpf(0.28, -0.18, whip), -0.18)
+			right_forearm.rotation = Vector3(lerpf(-0.1, -0.32, whip), 0.0, 0.0)
+			sword_pivot.rotation = Vector3(lerpf(2.65, 2.55, whip), 0.0, 0.0)
+			left_arm.rotation = Vector3(lerpf(0.55, -0.42, whip), 0.0, 0.20)
 			left_forearm.rotation = Vector3(-0.25, 0.0, 0.0)
-			cape_pivot.rotation.y = lerpf(-0.4, 0.35, whip)
-			slash_arc.scale = Vector3(facing * arc_s * 1.08, -arc_s * 1.04, 1.0)
-			slash_arc.rotation = Vector3(0.0, 0.0, facing * lerpf(-0.32, 0.38, whip))
+			cape_pivot.rotation.y = lerpf(-0.36, 0.30, whip)
+			slash_arc.scale = Vector3(facing * arc_s * 1.12, -arc_s * 1.06, 1.0)
+			slash_arc.rotation = Vector3(0.0, 0.0, facing * lerpf(-0.30, 0.36, whip))
 		elif _swing_kind == 3:
-			# Combo 3 (Finisher): Wide power cleave with bigger crescent arc!
-			spine_pivot.rotation = Vector3(lerpf(-0.3, 0.34, whip), lerpf(-0.85, 0.92, whip), 0.0)
-			right_arm.rotation = Vector3(lerpf(-2.6, 0.65, whip), lerpf(-0.4, 0.7, whip), -0.25)
-			right_forearm.rotation = Vector3(lerpf(-0.85, 0.0, whip), 0.0, 0.0)
-			sword_pivot.rotation = Vector3(lerpf(0.15, 1.56, whip), 0.0, 0.0)
-			left_arm.rotation = Vector3(lerpf(-0.7, 0.85, whip), 0.0, -0.3)
+			# Combo 3: Heroic leaping finisher cleave with HUGE blazing crescent!
+			spine_pivot.rotation = Vector3(lerpf(-0.28, 0.32, whip), lerpf(-0.52, 0.55, whip), 0.0)
+			right_arm.rotation = Vector3(lerpf(-2.85, -0.68, whip), lerpf(-0.18, 0.25, whip), -0.20)
+			right_forearm.rotation = Vector3(lerpf(-0.62, 0.0, whip), 0.0, 0.0)
+			sword_pivot.rotation = Vector3(lerpf(2.35, 2.75, whip), 0.0, 0.0)
+			left_arm.rotation = Vector3(lerpf(-0.6, 0.72, whip), 0.0, 0.26)
 			left_forearm.rotation = Vector3(-0.2, 0.0, 0.0)
-			slash_arc.scale = Vector3(facing * arc_s * 1.24, arc_s * 1.22, 1.0)
-			slash_arc.rotation = Vector3(0.0, 0.0, facing * lerpf(0.42, -0.5, whip))
+			slash_arc.scale = Vector3(facing * arc_s * 1.32, arc_s * 1.28, 1.0)
+			slash_arc.rotation = Vector3(0.0, 0.0, facing * lerpf(0.38, -0.46, whip))
 		else:
-			# Air Slash: snappy mid-air diagonal cleave
-			spine_pivot.rotation = Vector3(lerpf(-0.1, 0.25, whip), lerpf(-0.5, 0.65, whip), 0.0)
-			right_arm.rotation = Vector3(lerpf(-2.2, 0.52, whip), 0.25, -0.2)
-			right_forearm.rotation = Vector3(lerpf(-0.75, 0.0, whip), 0.0, 0.0)
-			sword_pivot.rotation = Vector3(lerpf(0.3, 1.45, whip), 0.0, 0.0)
-			left_arm.rotation = Vector3(-0.65, 0.0, -0.2)
-			slash_arc.scale = Vector3(facing * arc_s * 1.06, arc_s * 1.08, 1.0)
-			slash_arc.rotation = Vector3(0.0, 0.0, facing * lerpf(0.3, -0.45, whip))
+			# Air Slash
+			spine_pivot.rotation = Vector3(lerpf(-0.12, 0.22, whip), lerpf(-0.32, 0.42, whip), 0.0)
+			right_arm.rotation = Vector3(lerpf(-2.55, -0.78, whip), 0.14, -0.16)
+			right_forearm.rotation = Vector3(lerpf(-0.48, 0.0, whip), 0.0, 0.0)
+			sword_pivot.rotation = Vector3(lerpf(2.35, 2.72, whip), 0.0, 0.0)
+			left_arm.rotation = Vector3(-0.55, 0.0, 0.22)
+			slash_arc.scale = Vector3(facing * arc_s * 1.12, arc_s * 1.10, 1.0)
+			slash_arc.rotation = Vector3(0.0, 0.0, facing * lerpf(0.28, -0.42, whip))
 
-		_slash_mat.albedo_color.a = arc_alpha
+		_slash_mat.albedo_color.a = clampf(arc_alpha * 1.15, 0.0, 1.0)
+		_slash_core_mat.albedo_color.a = clampf(arc_alpha * 0.95, 0.0, 1.0)
 		slash_arc.visible = arc_alpha > 0.02
 		if _swing_time >= _swing_dur:
 			_swing_kind = 0
 			slash_arc.visible = false
 	elif is_casting:
-		spine_pivot.rotation = spine_pivot.rotation.lerp(Vector3(0.08, 0.25, 0.0), delta * 14.0)
-		right_arm.rotation = right_arm.rotation.lerp(Vector3(-1.45, 0.0, -0.15), delta * 18.0)
-		right_forearm.rotation = right_forearm.rotation.lerp(Vector3(-0.25, 0.0, 0.0), delta * 16.0)
-		left_arm.rotation = left_arm.rotation.lerp(Vector3(-1.25, 0.0, 0.15), delta * 16.0)
-		sword_pivot.rotation = sword_pivot.rotation.lerp(Vector3(0.35, 0.0, 0.0), delta * 16.0)
+		spine_pivot.rotation = spine_pivot.rotation.lerp(Vector3(0.08, 0.20, 0.0), delta * 14.0)
+		right_arm.rotation = right_arm.rotation.lerp(Vector3(-1.45, 0.0, -0.14), delta * 18.0)
+		right_forearm.rotation = right_forearm.rotation.lerp(Vector3(-0.22, 0.0, 0.0), delta * 16.0)
+		left_arm.rotation = left_arm.rotation.lerp(Vector3(-1.25, 0.0, 0.14), delta * 16.0)
+		sword_pivot.rotation = sword_pivot.rotation.lerp(Vector3(1.6, 0.0, 0.0), delta * 16.0)
 		slash_arc.visible = false
 	else:
 		var swing_cycle := sin(_anim_time * 14.2 * clampf(run_ratio, 0.65, 1.35)) * run_ratio if (on_ground and spd > 0.6) else 0.0
-		spine_pivot.rotation = spine_pivot.rotation.lerp(Vector3(0.06 * run_ratio, swing_cycle * 0.1, 0.0), delta * 12.0)
-		right_arm.rotation = right_arm.rotation.lerp(Vector3(-0.22 + swing_cycle * 0.42, 0.0, -0.1), delta * 12.0)
-		right_forearm.rotation = right_forearm.rotation.lerp(Vector3(-0.48, 0.0, 0.0), delta * 12.0)
-		left_arm.rotation = left_arm.rotation.lerp(Vector3(-swing_cycle * 0.55 if on_ground else -0.55, 0.0, 0.1), delta * 12.0)
-		left_forearm.rotation = left_forearm.rotation.lerp(Vector3(-0.28, 0.0, 0.0), delta * 12.0)
-		sword_pivot.rotation = sword_pivot.rotation.lerp(Vector3(0.88, 0.0, 0.0), delta * 12.0)
+		var idle_bob := sin(_anim_time * 2.6) * 0.04
+		spine_pivot.rotation = spine_pivot.rotation.lerp(Vector3(0.06 * run_ratio + idle_bob * 0.3, 0.08 + swing_cycle * 0.1, 0.0), delta * 12.0)
+		# Heroic battle-ready guard: blade clearly held UP & FORWARD (never poking sideways through waist!)
+		right_arm.rotation = right_arm.rotation.lerp(Vector3(-0.36 + swing_cycle * 0.36 + idle_bob, -0.06, -0.14), delta * 12.0)
+		right_forearm.rotation = right_forearm.rotation.lerp(Vector3(-0.56, 0.0, 0.0), delta * 12.0)
+		sword_pivot.rotation = sword_pivot.rotation.lerp(Vector3(1.22 if spd < 0.6 else 1.48, 0.0, 0.0), delta * 12.0)
+		left_arm.rotation = left_arm.rotation.lerp(Vector3((0.12 - swing_cycle * 0.50) if on_ground else -0.50, 0.0, 0.14), delta * 12.0)
+		left_forearm.rotation = left_forearm.rotation.lerp(Vector3(-0.32, 0.0, 0.0), delta * 12.0)
 		cape_pivot.rotation.y = lerpf(cape_pivot.rotation.y, 0.0, delta * 10.0)
 		slash_arc.visible = false

@@ -1,25 +1,25 @@
 class_name ZoneBuilder
 extends RefCounted
-## Builds 11 handcrafted, multi-exit, vertically layered 2.5D zones (village hub + 3 enterable interiors + 7 biomes).
+## Builds 11 handcrafted, multi-exit, vertically layered 2.5D zones (furnished interiors + village hub + 7 biomes).
 
 const ZONE_SPAWNS := {
-	"hero_cottage": {"spawn_bed": Vector3(0.0, 0.2, 0.0), "from_hamlet": Vector3(6.5, 0.2, 0.0)},
-	"elder_hall": {"from_hamlet": Vector3(0.0, 0.2, 0.0)},
-	"healer_sanctuary": {"from_hamlet": Vector3(0.0, 0.2, 0.0)},
+	"hero_cottage": {"spawn_bed": Vector3(0.4, 0.02, 0.0), "from_hamlet": Vector3(6.4, 0.02, 0.0)},
+	"elder_hall": {"from_hamlet": Vector3(0.4, 0.02, 0.0)},
+	"healer_sanctuary": {"from_hamlet": Vector3(0.4, 0.02, 0.0)},
 	"sunvale_hamlet": {
-		"spawn_center": Vector3(12.0, 0.2, 0.0),
-		"from_cottage": Vector3(4.0, 0.2, 0.0),
-		"from_elder": Vector3(15.0, 0.2, 0.0),
-		"from_healer": Vector3(26.0, 0.2, 0.0),
-		"from_caves": Vector3(54.0, 0.2, 0.0)
+		"spawn_center": Vector3(12.0, 0.02, 0.0),
+		"from_cottage": Vector3(4.0, 0.02, 0.0),
+		"from_elder": Vector3(15.0, 0.02, 0.0),
+		"from_healer": Vector3(26.0, 0.02, 0.0),
+		"from_caves": Vector3(54.0, 0.02, 0.0)
 	},
-	"whispering_caves": {"from_forest": Vector3(0.0, 0.2, 0.0), "from_ruins": Vector3(56.0, 0.2, 0.0)},
-	"sunken_ruins": {"from_caves": Vector3(0.0, 0.2, 0.0), "from_graveyard": Vector3(64.0, 0.2, 0.0)},
-	"ashen_graveyard": {"from_ruins": Vector3(0.0, 0.2, 0.0), "from_snow": Vector3(58.0, 0.2, 0.0)},
-	"frostpeak_pass": {"from_graveyard": Vector3(0.0, 0.2, 0.0), "from_citadel": Vector3(58.0, 4.4, 0.0)},
-	"frost_citadel": {"from_snow": Vector3(0.0, 0.2, 0.0), "from_keep": Vector3(62.0, 0.2, 0.0)},
-	"eclipse_keep": {"from_citadel": Vector3(0.0, 0.2, 0.0), "from_sanctum": Vector3(60.0, 0.2, 0.0)},
-	"aether_sanctum": {"from_keep": Vector3(0.0, 0.2, 0.0)},
+	"whispering_caves": {"from_forest": Vector3(0.0, 0.02, 0.0), "from_ruins": Vector3(56.0, 0.02, 0.0)},
+	"sunken_ruins": {"from_caves": Vector3(0.0, 0.02, 0.0), "from_graveyard": Vector3(64.0, 0.02, 0.0)},
+	"ashen_graveyard": {"from_ruins": Vector3(0.0, 0.02, 0.0), "from_snow": Vector3(58.0, 0.02, 0.0)},
+	"frostpeak_pass": {"from_graveyard": Vector3(0.0, 0.02, 0.0), "from_citadel": Vector3(58.0, 4.02, 0.0)},
+	"frost_citadel": {"from_snow": Vector3(0.0, 0.02, 0.0), "from_keep": Vector3(62.0, 0.02, 0.0)},
+	"eclipse_keep": {"from_citadel": Vector3(0.0, 0.02, 0.0), "from_sanctum": Vector3(60.0, 0.02, 0.0)},
+	"aether_sanctum": {"from_keep": Vector3(0.0, 0.02, 0.0)},
 }
 
 
@@ -29,7 +29,7 @@ static func get_spawn_pos(zone_id: String, spawn_id: String) -> Vector3:
 		return z[spawn_id]
 	if not z.is_empty():
 		return z.values()[0]
-	return Vector3(0.0, 0.5, 0.0)
+	return Vector3(0.0, 0.2, 0.0)
 
 
 static func build_zone(root: Node3D, zone_id: String, vfx: VFXManager, proj_parent: Node3D, pickups_parent: Node3D) -> Dictionary:
@@ -37,7 +37,7 @@ static func build_zone(root: Node3D, zone_id: String, vfx: VFXManager, proj_pare
 	var theme := str(zdef.get("theme", "forest"))
 	_setup_environment(root, zdef)
 	if theme != "interior":
-		_build_parallax(root, theme, -24.0, 88.0)
+		_build_parallax(root, theme, -26.0, 92.0)
 
 	var spawns: Dictionary = ZONE_SPAWNS.get(zone_id, {})
 	var bounds := {"min": Vector2(-4.0, 0.5), "max": Vector2(62.0, 12.0)}
@@ -64,17 +64,17 @@ static func _setup_environment(root: Node3D, zdef: Dictionary) -> void:
 	var smat := ProceduralSkyMaterial.new()
 	smat.sky_top_color = GameData.parse_color(str(zdef.get("sky_top", "#1c3b4d")))
 	smat.sky_horizon_color = GameData.parse_color(str(zdef.get("sky_bottom", "#53867b")))
-	smat.ground_bottom_color = smat.sky_top_color.darkened(0.4)
-	smat.ground_horizon_color = smat.sky_horizon_color.darkened(0.2)
+	smat.ground_bottom_color = smat.sky_top_color.darkened(0.42)
+	smat.ground_horizon_color = smat.sky_horizon_color.darkened(0.22)
 	sky.sky_material = smat
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = GameData.parse_color(str(zdef.get("ambient_color", "#6b9987")))
-	env.ambient_light_energy = float(zdef.get("ambient_energy", 0.55))
+	env.ambient_light_energy = float(zdef.get("ambient_energy", 0.58))
 	env.fog_enabled = true
 	env.fog_light_color = GameData.parse_color(str(zdef.get("fog_color", "#2f5750")))
-	env.fog_density = float(zdef.get("fog_density", 0.015))
+	env.fog_density = float(zdef.get("fog_density", 0.013))
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 
 	var we := WorldEnvironment.new()
@@ -83,7 +83,7 @@ static func _setup_environment(root: Node3D, zdef: Dictionary) -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.light_color = GameData.parse_color(str(zdef.get("sun_color", "#fff2cf")))
-	sun.light_energy = float(zdef.get("sun_energy", 1.2))
+	sun.light_energy = float(zdef.get("sun_energy", 1.25))
 	sun.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
 	sun.shadow_enabled = GraphicsManager.shadows_enabled()
 	sun.directional_shadow_max_distance = 55.0
@@ -96,10 +96,24 @@ static func _add_block(root: Node3D, pos: Vector3, size: Vector3, theme: String,
 	body.position = Vector3(pos.x, pos.y, 0.0)
 	var col := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = size; col.shape = bs
 	body.add_child(col)
+
+	# Main rock/brick/wood slab (ZERO repeating grass band on vertical front face!)
 	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size; m.mesh = bm
-	m.material_override = ProceduralTextures.get_ground_material(theme, is_top)
+	m.material_override = ProceduralTextures.get_ground_material(theme, false)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GraphicsManager.shadows_enabled() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(m)
+
+	# Separate overhanging grass/snow/moss/plank cap slab strictly on the top surface!
+	if is_top:
+		var cap_h := 0.24 if theme != "interior" else 0.14
+		var cap := MeshInstance3D.new()
+		var cbm := BoxMesh.new()
+		cbm.size = Vector3(size.x + 0.16, cap_h, size.z + 0.22)
+		cap.mesh = cbm
+		cap.position.y = size.y * 0.5 - cap_h * 0.36
+		cap.material_override = ProceduralTextures.get_cap_material(theme)
+		cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(cap)
 	root.add_child(body)
 	return body
 
@@ -110,54 +124,99 @@ static func _add_back_wall(root: Node3D, size: Vector3, pos: Vector3, col: Color
 	root.add_child(m)
 
 
-static func _add_water_pool(root: Node3D, pos: Vector3, size: Vector3, color: Color = Color(0.14, 0.52, 0.68, 0.58)) -> void:
+static func _add_timber_interior_shell(root: Node3D, width: float, cx: float, wall_col: Color) -> void:
+	var tm := ProceduralTextures.get_simple_material(Color(0.24, 0.14, 0.08), 0.86)
+	var back_h := 9.2
+	_add_back_wall(root, Vector3(width + 2.0, back_h, 0.4), Vector3(cx, back_h * 0.5 - 0.2, -2.2), wall_col)
+	# Vertical timber wall beams
+	var bx := cx - width * 0.45
+	while bx <= cx + width * 0.46:
+		var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.26, back_h, 0.22)
+		b.mesh = bm; b.position = Vector3(bx, back_h * 0.5 - 0.2, -1.96); b.material_override = tm; root.add_child(b)
+		bx += 3.6
+	# Baseboard wainscot & upper crown beam
+	var base := MeshInstance3D.new(); var bbm := BoxMesh.new(); bbm.size = Vector3(width + 1.5, 0.72, 0.20)
+	base.mesh = bbm; base.position = Vector3(cx, 0.36, -1.98); base.material_override = ProceduralTextures.get_simple_material(Color(0.30, 0.19, 0.11), 0.84); root.add_child(base)
+	var top := MeshInstance3D.new(); var tbm := BoxMesh.new(); tbm.size = Vector3(width + 1.5, 0.34, 0.28)
+	top.mesh = tbm; top.position = Vector3(cx, 5.2, -1.94); top.material_override = tm; root.add_child(top)
+	# Overhead rafters
+	var rx := cx - width * 0.42
+	while rx <= cx + width * 0.43:
+		var raf := MeshInstance3D.new(); var rm := BoxMesh.new(); rm.size = Vector3(0.24, 0.30, 4.2)
+		raf.mesh = rm; raf.position = Vector3(rx, 5.45, -0.1); raf.material_override = tm; root.add_child(raf)
+		rx += 3.2
+
+
+static func _add_moonlit_window(root: Node3D, pos: Vector3, pane_col: Color = Color(0.48, 0.72, 0.96)) -> void:
+	var tm := ProceduralTextures.get_simple_material(Color(0.24, 0.14, 0.08), 0.84)
+	var frame := MeshInstance3D.new(); var fm := BoxMesh.new(); fm.size = Vector3(1.65, 1.95, 0.16)
+	frame.mesh = fm; frame.position = pos; frame.material_override = tm; root.add_child(frame)
+	var glass := MeshInstance3D.new(); var gm := BoxMesh.new(); gm.size = Vector3(1.38, 1.68, 0.10)
+	glass.mesh = gm; glass.position = pos + Vector3(0, 0, 0.05)
+	glass.material_override = ProceduralTextures.get_emissive_material(pane_col, 1.15)
+	root.add_child(glass)
+	var mv := MeshInstance3D.new(); var mvm := BoxMesh.new(); mvm.size = Vector3(0.08, 1.72, 0.14)
+	mv.mesh = mvm; mv.position = pos + Vector3(0, 0, 0.09); mv.material_override = tm; root.add_child(mv)
+	var mh := MeshInstance3D.new(); var mhm := BoxMesh.new(); mhm.size = Vector3(1.42, 0.08, 0.14)
+	mh.mesh = mhm; mh.position = pos + Vector3(0, 0, 0.09); mh.material_override = tm; root.add_child(mh)
+
+
+static func _add_rug(root: Node3D, pos: Vector3, width: float, col: Color) -> void:
+	var rug := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(width, 0.04, 1.9)
+	rug.mesh = bm; rug.position = Vector3(pos.x, 0.02, pos.z)
+	rug.material_override = ProceduralTextures.get_simple_material(col, 0.92); root.add_child(rug)
+	var trim := MeshInstance3D.new(); var tbm := BoxMesh.new(); tbm.size = Vector3(width + 0.18, 0.03, 2.08)
+	trim.mesh = tbm; trim.position = Vector3(pos.x, 0.015, pos.z)
+	trim.material_override = ProceduralTextures.get_simple_material(Color(0.86, 0.70, 0.28), 0.76); root.add_child(trim)
+
+
+static func _add_water_pool(root: Node3D, pos: Vector3, size: Vector3, color: Color = Color(0.14, 0.56, 0.74, 0.62)) -> void:
 	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size; m.mesh = bm
 	m.position = Vector3(pos.x, pos.y, -0.2)
-	m.material_override = ProceduralTextures.get_emissive_material(color, 0.35, color.a)
+	m.material_override = ProceduralTextures.get_emissive_material(color, 0.4, color.a)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(m)
 
 
-static func _add_lamp(root: Node3D, pos: Vector3, color: Color, energy: float = 1.6, rng: float = 8.5) -> void:
-	var post := MeshInstance3D.new(); var pc := CylinderMesh.new(); pc.top_radius = 0.08; pc.bottom_radius = 0.1; pc.height = maxf(0.4, pos.y)
-	post.mesh = pc; post.position = Vector3(pos.x, pos.y * 0.5, pos.z); post.material_override = ProceduralTextures.get_simple_material(Color(0.22, 0.18, 0.16), 0.7)
-	root.add_child(post)
-	var orb := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.24; sm.height = 0.48
-	orb.mesh = sm; orb.position = pos; orb.material_override = ProceduralTextures.get_emissive_material(color, 2.3)
-	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(orb)
-	if GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM:
-		var lt := OmniLight3D.new()
-		lt.position = pos; lt.light_color = color; lt.light_energy = energy; lt.omni_range = rng
-		root.add_child(lt)
+static func _add_lamp(root: Node3D, pos: Vector3, color: Color, energy: float = 1.65, rng: float = 9.0) -> void:
+	WorldDecor.add_lantern(root, pos, color, energy, rng)
 
 
 static func _build_parallax(root: Node3D, theme: String, start_x: float, end_x: float) -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = theme.hash()
-	var mid_col := Color(0.14, 0.25, 0.2); var far_col := Color(0.08, 0.15, 0.2)
+	var mid_col := Color(0.15, 0.28, 0.23); var far_col := Color(0.09, 0.17, 0.23)
+	var use_pine := true
 	match theme:
-		"cave": mid_col = Color(0.12, 0.2, 0.3); far_col = Color(0.06, 0.1, 0.18)
-		"ruins": mid_col = Color(0.24, 0.3, 0.23); far_col = Color(0.12, 0.17, 0.14)
-		"graveyard": mid_col = Color(0.18, 0.15, 0.28); far_col = Color(0.09, 0.08, 0.16)
+		"cave": mid_col = Color(0.12, 0.21, 0.32); far_col = Color(0.06, 0.11, 0.20); use_pine = false
+		"ruins": mid_col = Color(0.24, 0.31, 0.24); far_col = Color(0.13, 0.18, 0.16); use_pine = false
+		"graveyard": mid_col = Color(0.18, 0.15, 0.29); far_col = Color(0.09, 0.08, 0.17)
 		"snow": mid_col = Color(0.56, 0.74, 0.88); far_col = Color(0.32, 0.48, 0.68)
-		"ice_castle": mid_col = Color(0.22, 0.44, 0.66); far_col = Color(0.1, 0.22, 0.38)
-		"castle": mid_col = Color(0.26, 0.14, 0.2); far_col = Color(0.12, 0.07, 0.1)
-		"sanctum": mid_col = Color(0.26, 0.18, 0.5); far_col = Color(0.1, 0.07, 0.25)
+		"ice_castle": mid_col = Color(0.22, 0.44, 0.66); far_col = Color(0.10, 0.22, 0.38); use_pine = false
+		"castle": mid_col = Color(0.26, 0.14, 0.20); far_col = Color(0.12, 0.07, 0.11); use_pine = false
+		"sanctum": mid_col = Color(0.26, 0.18, 0.50); far_col = Color(0.10, 0.07, 0.25); use_pine = false
 	var m_mat := ProceduralTextures.get_simple_material(mid_col, 0.92)
 	var f_mat := ProceduralTextures.get_simple_material(far_col, 0.95)
 	var x := start_x
 	while x < end_x:
-		var fw := rng.randf_range(7.0, 14.0); var fh := rng.randf_range(14.0, 28.0)
-		var fm := MeshInstance3D.new(); var fb := BoxMesh.new(); fb.size = Vector3(fw, fh, 3.0)
-		fm.mesh = fb; fm.position = Vector3(x, fh * 0.3 - 4.0, -24.0)
-		fm.material_override = f_mat; fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(fm)
-		var mw := rng.randf_range(2.2, 5.2); var mh := rng.randf_range(6.0, 16.0)
-		var mm := MeshInstance3D.new(); var mb := BoxMesh.new(); mb.size = Vector3(mw, mh, 1.8)
-		mm.mesh = mb; mm.position = Vector3(x + rng.randf_range(-2.0, 2.0), mh * 0.38 - 2.5, -10.5)
-		mm.material_override = m_mat; mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(mm)
-		x += rng.randf_range(6.5, 10.5)
+		# Sculpted tapered mountain peaks (NO floating skyscraper boxes!)
+		var fr := rng.randf_range(6.5, 12.5); var fh := rng.randf_range(16.0, 29.0)
+		var peak := MeshInstance3D.new()
+		var cm := CylinderMesh.new(); cm.top_radius = 0.8; cm.bottom_radius = fr; cm.height = fh; cm.radial_segments = 6
+		peak.mesh = cm; peak.position = Vector3(x, fh * 0.35 - 5.0, -25.0)
+		peak.material_override = f_mat; peak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(peak)
+
+		var mr := rng.randf_range(4.0, 7.2); var mh := rng.randf_range(8.5, 15.5)
+		var hill := MeshInstance3D.new()
+		var hm := CylinderMesh.new(); hm.top_radius = 1.4 if not use_pine else 0.6; hm.bottom_radius = mr; hm.height = mh; hm.radial_segments = 7
+		hill.mesh = hm; hill.position = Vector3(x + rng.randf_range(-2.5, 2.5), mh * 0.28 - 4.0, -13.0)
+		hill.material_override = m_mat; hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(hill)
+
+		# Silhouetted background pines in outdoor forest/snow/graveyard zones!
+		if use_pine and rng.randf() > 0.25:
+			WorldDecor.add_tree(root, Vector3(x + rng.randf_range(-2.0, 2.0), -0.3, 0), rng.randf_range(1.1, 1.55), mid_col.lightened(0.08), -7.2, true)
+		x += rng.randf_range(7.2, 11.2)
 
 
 static func _spawn_enemy(root: Node3D, arch: String, pos: Vector3, scale_mult: float, vfx: VFXManager, proj_parent: Node3D, pickups_parent: Node3D) -> EnemyBase:
@@ -180,29 +239,53 @@ static func _spawn_boss(root: Node3D, boss_id: String, pos: Vector3, vfx: VFXMan
 	return b
 
 
-# --- Cozy Village Interiors & Prologue Story ---
+# --- Cozy Furnished Village Interiors & Prologue Story ---
 
 static func _build_hero_cottage(root: Node3D, theme: String, vfx: VFXManager) -> Dictionary:
-	_add_block(root, Vector3(3.0, -1.0, 0), Vector3(14.0, 2.0, 4.5), theme)
-	_add_block(root, Vector3(-4.5, 3.0, 0), Vector3(2.0, 9.0, 5.0), theme, false)
-	_add_block(root, Vector3(10.5, 3.0, 0), Vector3(2.0, 9.0, 5.0), theme, false)
-	_add_back_wall(root, Vector3(15.0, 7.5, 0.5), Vector3(3.0, 3.7, -2.1), Color(0.28, 0.2, 0.14))
-	_add_lamp(root, Vector3(2.5, 3.2, -1.4), Color(1.0, 0.78, 0.38), 2.2, 10.0)
-	WorldDecor.add_signpost(root, Vector3(0.0, 0.0, 0), "Awaken, Kael")
-	WorldProps.add_chest(root, Vector3(-1.5, 0.0, 0), "chest_cottage_gold", {"kind": "coins", "amount": 40}, vfx)
-	WorldProps.add_door_portal(root, Vector3(6.8, 0.0, 0), "sunvale_hamlet", "from_cottage", "Sunvale Hamlet")
+	_add_block(root, Vector3(3.0, -1.0, 0), Vector3(15.0, 2.0, 4.6), theme)
+	_add_block(root, Vector3(-4.5, 3.0, 0), Vector3(2.0, 10.0, 5.0), theme, false)
+	_add_block(root, Vector3(10.5, 3.0, 0), Vector3(2.0, 10.0, 5.0), theme, false)
+	_add_timber_interior_shell(root, 14.0, 3.0, Color(0.32, 0.22, 0.14))
+
+	# Rich cozy bedroom/living furnishings
+	_add_rug(root, Vector3(2.4, 0.0, -0.4), 5.6, Color(0.56, 0.18, 0.20))
+	WorldDecor.add_prop_model(root, "prop_bed.glb", Vector3(-1.35, 0.0, -1.35), Vector3.ONE * 1.05)
+	WorldDecor.add_prop_model(root, "prop_bookshelf.glb", Vector3(0.95, 0.0, -1.78), Vector3.ONE * 0.95)
+	WorldDecor.add_prop_model(root, "prop_fireplace.glb", Vector3(3.25, 0.0, -1.72), Vector3.ONE * 1.05)
+	WorldDecor.add_prop_model(root, "prop_table.glb", Vector3(5.05, 0.0, -1.38), Vector3.ONE * 0.85)
+	_add_moonlit_window(root, Vector3(5.15, 3.2, -1.96), Color(0.46, 0.72, 0.98))
+
+	# Warm hearth glow + ambient floating dust motes!
+	if GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM:
+		var fire_lt := OmniLight3D.new()
+		fire_lt.position = Vector3(3.25, 1.15, -0.95)
+		fire_lt.light_color = Color(1.0, 0.62, 0.24)
+		fire_lt.light_energy = 2.6
+		fire_lt.omni_range = 10.5
+		root.add_child(fire_lt)
+	WorldDecor.add_ambient_particles(root, Vector3(3.0, 2.5, -0.4), "interior")
+
+	WorldDecor.add_signpost(root, Vector3(4.15, 0.0, 0), "East: Village")
+	WorldProps.add_chest(root, Vector3(-2.6, 0.0, 0), "chest_cottage_gold", {"kind": "coins", "amount": 40}, vfx)
+	WorldProps.add_door_portal(root, Vector3(7.0, 0.0, 0), "sunvale_hamlet", "from_cottage", "Sunvale Hamlet")
 	if not GameState.world_flags.get("intro_shown", false):
 		GameState.world_flags["intro_shown"] = true
 		GameState.notify("The Sunspire shattered in the night... Leave your cottage and speak to the Elder!", Color(1.0, 0.9, 0.55))
-	return {"min": Vector2(1.5, 1.5), "max": Vector2(4.5, 4.0)}
+	return {"min": Vector2(1.5, 2.0), "max": Vector2(4.6, 4.0)}
 
 
 static func _build_elder_hall(root: Node3D, theme: String, _vfx: VFXManager) -> Dictionary:
-	_add_block(root, Vector3(4.0, -1.0, 0), Vector3(16.0, 2.0, 4.5), theme)
-	_add_block(root, Vector3(-4.5, 3.0, 0), Vector3(2.0, 9.0, 5.0), theme, false)
-	_add_block(root, Vector3(12.5, 3.0, 0), Vector3(2.0, 9.0, 5.0), theme, false)
-	_add_back_wall(root, Vector3(17.0, 7.8, 0.5), Vector3(4.0, 3.8, -2.1), Color(0.24, 0.22, 0.34))
-	_add_lamp(root, Vector3(4.0, 3.5, -1.4), Color(1.0, 0.85, 0.45), 2.4, 12.0)
+	_add_block(root, Vector3(4.0, -1.0, 0), Vector3(16.0, 2.0, 4.6), theme)
+	_add_block(root, Vector3(-4.5, 3.0, 0), Vector3(2.0, 10.0, 5.0), theme, false)
+	_add_block(root, Vector3(12.5, 3.0, 0), Vector3(2.0, 10.0, 5.0), theme, false)
+	_add_timber_interior_shell(root, 16.0, 4.0, Color(0.24, 0.21, 0.34))
+	_add_rug(root, Vector3(4.2, 0.0, -0.4), 7.8, Color(0.32, 0.24, 0.52))
+	WorldDecor.add_prop_model(root, "prop_bookshelf.glb", Vector3(2.4, 0.0, -1.78), Vector3.ONE * 1.08)
+	WorldDecor.add_prop_model(root, "prop_bookshelf.glb", Vector3(9.0, 0.0, -1.78), Vector3.ONE * 1.08)
+	WorldDecor.add_prop_model(root, "prop_table.glb", Vector3(5.6, 0.0, -1.35))
+	_add_moonlit_window(root, Vector3(5.6, 3.3, -1.96), Color(0.68, 0.62, 1.0))
+	_add_lamp(root, Vector3(3.6, 3.0, -1.4), Color(1.0, 0.85, 0.45), 2.2, 12.0)
+	WorldDecor.add_ambient_particles(root, Vector3(4.0, 2.6, -0.4), "interior")
 
 	var elder_lines: Array[String] = [
 		"Kael! The Eclipse Wardens have broken the Sunspire.",
@@ -211,17 +294,22 @@ static func _build_elder_hall(root: Node3D, theme: String, _vfx: VFXManager) -> 
 	]
 	if GameState.defeated_bosses.has("elderroot_colossus"):
 		elder_lines = ["You felled the Elderroot Colossus! Now brave Ashen Graveyard and Frost Citadel."]
-	WorldProps.add_npc(root, Vector3(6.8, 0.0, 0), "Elder Orin", Color(0.42, 0.34, 0.62), elder_lines)
+	WorldProps.add_npc(root, Vector3(7.0, 0.0, 0), "Elder Orin", Color(0.42, 0.34, 0.62), elder_lines)
 	WorldProps.add_door_portal(root, Vector3(0.0, 0.0, 0), "sunvale_hamlet", "from_elder", "Exit Village")
-	return {"min": Vector2(1.5, 1.5), "max": Vector2(6.5, 4.0)}
+	return {"min": Vector2(1.5, 2.0), "max": Vector2(6.5, 4.0)}
 
 
 static func _build_healer_sanctuary(root: Node3D, theme: String, _vfx: VFXManager) -> Dictionary:
-	_add_block(root, Vector3(3.5, -1.0, 0), Vector3(14.0, 2.0, 4.5), theme)
-	_add_block(root, Vector3(-4.0, 3.0, 0), Vector3(2.0, 9.0, 5.0), theme, false)
-	_add_block(root, Vector3(11.0, 3.0, 0), Vector3(2.0, 9.0, 5.0), theme, false)
-	_add_back_wall(root, Vector3(15.0, 7.6, 0.5), Vector3(3.5, 3.8, -2.1), Color(0.16, 0.3, 0.26))
-	_add_lamp(root, Vector3(4.2, 3.4, -1.4), Color(0.48, 1.0, 0.78), 2.4, 12.0)
+	_add_block(root, Vector3(3.5, -1.0, 0), Vector3(14.0, 2.0, 4.6), theme)
+	_add_block(root, Vector3(-4.0, 3.0, 0), Vector3(2.0, 10.0, 5.0), theme, false)
+	_add_block(root, Vector3(11.0, 3.0, 0), Vector3(2.0, 10.0, 5.0), theme, false)
+	_add_timber_interior_shell(root, 14.0, 3.5, Color(0.16, 0.28, 0.24))
+	_add_rug(root, Vector3(3.8, 0.0, -0.4), 6.4, Color(0.18, 0.50, 0.42))
+	WorldDecor.add_prop_model(root, "prop_bookshelf.glb", Vector3(2.2, 0.0, -1.78), Vector3.ONE * 0.96)
+	WorldDecor.add_crystal_cluster(root, Vector3(7.6, 0.0, -1.45), Color(0.42, 1.0, 0.78))
+	_add_moonlit_window(root, Vector3(4.5, 3.2, -1.96), Color(0.48, 0.98, 0.80))
+	_add_lamp(root, Vector3(3.8, 3.0, -1.4), Color(0.48, 1.0, 0.78), 2.3, 12.0)
+	WorldDecor.add_ambient_particles(root, Vector3(3.5, 2.5, -0.4), "cave")
 
 	var h_lines: Array[String] = ["Rest a moment, young Warden. Your vitality and mana are restored!"]
 	WorldProps.add_npc(root, Vector3(6.0, 0.0, 0), "Healer Lyra", Color(0.24, 0.66, 0.52), h_lines, func(_n: NpcActor) -> void:
@@ -230,48 +318,47 @@ static func _build_healer_sanctuary(root: Node3D, theme: String, _vfx: VFXManage
 		GameState.notify("Vitality & Mana Fully Restored!", Color(0.48, 1.0, 0.76))
 	)
 	WorldProps.add_door_portal(root, Vector3(0.0, 0.0, 0), "sunvale_hamlet", "from_healer", "Exit Village")
-	return {"min": Vector2(1.5, 1.5), "max": Vector2(5.5, 4.0)}
+	return {"min": Vector2(1.5, 2.0), "max": Vector2(5.5, 4.0)}
 
 
-# --- Main Village Hub (5 Exits, Cottages, NPCs, Secret Rooftop Ledge!) ---
+# --- Main Village Hub (5 Exits, Timbered Cottages, Waystone, Sculpted Trees, NPCs!) ---
 
 static func _build_sunvale_hamlet(root: Node3D, theme: String, vfx: VFXManager, proj: Node3D, pick: Node3D) -> Dictionary:
 	_add_block(root, Vector3(14, -2, 0), Vector3(38, 4, 4.6), theme)
 	_add_block(root, Vector3(45, -2, 0), Vector3(26, 4, 4.6), theme)
 	_add_block(root, Vector3(35, 1.4, 0), Vector3(5.2, 0.9, 3.6), theme)
-	_add_block(root, Vector3(20, 4.6, 0), Vector3(7.0, 0.85, 3.6), theme) # upper secret balcony
-	_add_block(root, Vector3(9.5, 6.9, 0), Vector3(5.5, 0.85, 3.6), theme) # treetop chest ledge
+	_add_block(root, Vector3(20, 4.6, 0), Vector3(7.0, 0.85, 3.6), theme)
+	_add_block(root, Vector3(9.5, 6.9, 0), Vector3(5.5, 0.85, 3.6), theme)
 	_add_block(root, Vector3(-5.5, 4, 0), Vector3(3, 16, 5), theme, false)
 	_add_block(root, Vector3(60, 4, 0), Vector3(3, 16, 5), theme, false)
 	_add_water_pool(root, Vector3(35, -2.5, 0), Vector3(10, 2.5, 3.4))
 
-	# Handcrafted village architecture & lush dressing
-	WorldDecor.add_cottage(root, Vector3(4.0, 0.0, 0), Color(0.58, 0.48, 0.36), Color(0.56, 0.24, 0.2), 5.2, 3.6)
-	WorldDecor.add_cottage(root, Vector3(15.0, 0.0, 0), Color(0.46, 0.46, 0.56), Color(0.28, 0.24, 0.46), 6.2, 4.2)
-	WorldDecor.add_cottage(root, Vector3(26.0, 0.0, 0), Color(0.44, 0.56, 0.48), Color(0.18, 0.42, 0.34), 5.4, 3.8)
+	WorldDecor.add_cottage(root, Vector3(4.0, 0.0, 0), Color(0.68, 0.56, 0.42), Color(0.58, 0.23, 0.18), 5.2, 3.6)
+	WorldDecor.add_cottage(root, Vector3(15.0, 0.0, 0), Color(0.52, 0.52, 0.62), Color(0.28, 0.24, 0.48), 6.2, 4.2)
+	WorldDecor.add_cottage(root, Vector3(26.0, 0.0, 0), Color(0.48, 0.60, 0.52), Color(0.18, 0.44, 0.34), 5.4, 3.8)
 	for tx in [-1.5, 9.8, 21.0, 32.0, 43.0, 49.5]:
-		WorldDecor.add_tree(root, Vector3(tx, 0.0, 0), 0.95 + fmod(absf(tx), 0.4), Color(0.16, 0.48, 0.24))
+		WorldDecor.add_tree(root, Vector3(tx, 0.0, 0), 0.85 + fmod(absf(tx), 0.35), Color(0.18, 0.50, 0.24), -2.55, tx == -1.5 or tx == 43.0)
 	WorldDecor.add_stone_arch(root, Vector3(55.5, 0.0, 0), Color(0.36, 0.4, 0.38))
 	WorldDecor.add_signpost(root, Vector3(31.0, 0.0, 0), "East: Caves")
-	WorldDecor.add_ambient_particles(root, Vector3(28.0, 5.0, 0.0), "forest")
+	WorldDecor.add_ambient_particles(root, Vector3(28.0, 4.5, 0.0), "forest")
 
-	_add_lamp(root, Vector3(7.0, 3.1, -1.0), Color(1.0, 0.85, 0.45))
-	_add_lamp(root, Vector3(19.0, 3.1, -1.0), Color(1.0, 0.85, 0.45))
-	_add_lamp(root, Vector3(29.0, 3.1, -1.0), Color(0.52, 1.0, 0.78))
-	_add_lamp(root, Vector3(52.0, 3.2, -1.0), Color(1.0, 0.8, 0.4))
+	_add_lamp(root, Vector3(7.4, 3.1, -1.0), Color(1.0, 0.82, 0.38))
+	_add_lamp(root, Vector3(19.4, 3.1, -1.0), Color(1.0, 0.82, 0.38))
+	_add_lamp(root, Vector3(29.4, 3.1, -1.0), Color(0.50, 1.0, 0.78))
+	_add_lamp(root, Vector3(52.0, 3.2, -1.0), Color(1.0, 0.80, 0.38))
 
 	WorldProps.add_door_portal(root, Vector3(4.0, 0.0, 0), "hero_cottage", "from_hamlet", "Kael's Cottage")
 	WorldProps.add_door_portal(root, Vector3(15.0, 0.0, 0), "elder_hall", "from_hamlet", "Elder's Hall")
 	WorldProps.add_door_portal(root, Vector3(26.0, 0.0, 0), "healer_sanctuary", "from_hamlet", "Healer")
-	WorldProps.add_checkpoint(root, Vector3(11.5, 0.0, 0), "sunvale_hamlet", "spawn_center", vfx)
+	WorldProps.add_checkpoint(root, Vector3(11.0, 0.0, 0), "sunvale_hamlet", "spawn_center", vfx)
 	WorldProps.add_chest(root, Vector3(9.5, 7.35, 0), "chest_hamlet_secret", {"kind": "coins", "amount": 110}, vfx)
 	WorldProps.add_breakable_urn(root, Vector3(18.5, 0, 0), vfx, pick)
 	WorldProps.add_breakable_urn(root, Vector3(19.6, 0, 0), vfx, pick)
 	var guard_lines: Array[String] = ["Monsters prowl beyond the bridge, Kael.", "Practice your 3-hit sword combo before entering Whispering Caves!"]
 	WorldProps.add_npc(root, Vector3(48.0, 0.0, 0), "Warden Bran", Color(0.32, 0.4, 0.56), guard_lines)
-	_spawn_enemy(root, "mossling", Vector3(41.5, 0.4, 0), 1.0, vfx, proj, pick)
+	_spawn_enemy(root, "mossling", Vector3(41.5, 0.2, 0), 1.0, vfx, proj, pick)
 	WorldProps.add_portal(root, Vector3(55.5, 0.0, 0), "whispering_caves", "from_forest", "Whispering Caves")
-	return {"min": Vector2(2.0, 1.5), "max": Vector2(53.0, 9.5)}
+	return {"min": Vector2(2.0, 2.0), "max": Vector2(53.0, 9.5)}
 
 
 static func _build_whispering_caves(root: Node3D, theme: String, vfx: VFXManager, proj: Node3D, pick: Node3D) -> Dictionary:
@@ -360,7 +447,7 @@ static func _build_frostpeak_pass(root: Node3D, theme: String, vfx: VFXManager, 
 	_add_block(root, Vector3(-5.5, 4, 0), Vector3(3, 18, 5), theme, false)
 	_add_block(root, Vector3(63, 6, 0), Vector3(3, 18, 5), theme, false)
 	for tx in [4, 14, 44, 54]:
-		WorldDecor.add_tree(root, Vector3(tx, 0.0 if tx < 20 else 4.0, 0), 1.05, Color(0.68, 0.86, 0.94))
+		WorldDecor.add_tree(root, Vector3(tx, 0.0 if tx < 20 else 4.0, 0), 1.0, Color(0.68, 0.86, 0.94), -2.5, true)
 	WorldDecor.add_ambient_particles(root, Vector3(28, 7, 0), "snow")
 	WorldProps.add_moving_platform(root, Vector3(19, 1.8, 0), Vector3(24, 3.8, 0), Vector3(4.5, 0.8, 3.4), theme, 0.7)
 	WorldProps.add_grapple_anchor(root, Vector3(37, 6.2, 0))

@@ -1,9 +1,10 @@
 extends Control
-## Premium 3D-backdrop Main Menu with New Game, Continue, Settings, and Quit (hidden on Web).
+## Atmospheric moonlit ruin-forest 3D diorama Main Menu (v1.3.0).
 
-var _diorama_hero: Node3D
+var _diorama_hero: PlayerModel
 var _settings_panel: PanelContainer
 var _status_label: Label
+var _waystone_ring: MeshInstance3D
 
 
 func _ready() -> void:
@@ -32,49 +33,119 @@ func _build_3d_backdrop() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var smat := ProceduralSkyMaterial.new()
-	smat.sky_top_color = Color(0.05, 0.08, 0.19)
-	smat.sky_horizon_color = Color(0.16, 0.34, 0.44)
+	smat.sky_top_color = Color(0.03, 0.05, 0.14)
+	smat.sky_horizon_color = Color(0.11, 0.25, 0.36)
+	smat.ground_horizon_color = Color(0.06, 0.12, 0.20)
+	smat.ground_bottom_color = Color(0.02, 0.04, 0.09)
 	sky.sky_material = smat
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.45, 0.65, 0.78)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_color = Color(0.32, 0.50, 0.68)
+	env.ambient_light_energy = 0.62
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.09, 0.20, 0.30)
+	env.fog_density = 0.028
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var we := WorldEnvironment.new(); we.environment = env
 	world.add_child(we)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-35, -30, 0)
-	sun.light_color = Color(0.95, 0.92, 0.8)
-	sun.light_energy = 1.4
-	world.add_child(sun)
+	# Moonlight rim + warm lantern key light
+	var moon_dir := DirectionalLight3D.new()
+	moon_dir.rotation_degrees = Vector3(-28, -36, 0)
+	moon_dir.light_color = Color(0.72, 0.86, 1.0)
+	moon_dir.light_energy = 1.25
+	world.add_child(moon_dir)
+
+	var warm_key := OmniLight3D.new()
+	warm_key.position = Vector3(-0.2, 2.2, 2.8)
+	warm_key.light_color = Color(1.0, 0.80, 0.48)
+	warm_key.light_energy = 2.0
+	warm_key.omni_range = 10.0
+	world.add_child(warm_key)
+
+	# Giant luminous moon high in the twilight sky
+	var moon := MeshInstance3D.new()
+	var mm := SphereMesh.new(); mm.radius = 3.2; mm.height = 6.4
+	moon.mesh = mm; moon.position = Vector3(5.6, 5.2, -18.0)
+	moon.material_override = ProceduralTextures.get_emissive_material(Color(0.84, 0.94, 1.0), 1.65)
+	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(moon)
+
+	# Rolling twilight ground & mossy stone altar plinth (NO flat gray void!)
+	var ground := MeshInstance3D.new()
+	var gm := BoxMesh.new(); gm.size = Vector3(48.0, 1.0, 32.0)
+	ground.mesh = gm; ground.position = Vector3(0.0, -0.82, -6.0)
+	ground.material_override = ProceduralTextures.get_ground_material("forest", false)
+	world.add_child(ground)
+
+	var grass := MeshInstance3D.new()
+	var grm := BoxMesh.new(); grm.size = Vector3(48.0, 0.22, 32.0)
+	grass.mesh = grm; grass.position = Vector3(0.0, -0.24, -6.0)
+	grass.material_override = ProceduralTextures.get_cap_material("forest")
+	world.add_child(grass)
 
 	var plinth := MeshInstance3D.new()
-	var pm := CylinderMesh.new(); pm.top_radius = 2.4; pm.bottom_radius = 2.8; pm.height = 0.6
-	plinth.mesh = pm; plinth.position = Vector3(1.8, -0.3, 0)
-	plinth.material_override = ProceduralTextures.get_ground_material("sanctum", true)
+	var pm := CylinderMesh.new(); pm.top_radius = 1.95; pm.bottom_radius = 2.35; pm.height = 0.42; pm.radial_segments = 16
+	plinth.mesh = pm; plinth.position = Vector3(1.85, -0.02, 0.0)
+	plinth.material_override = ProceduralTextures.get_ground_material("ruins", false)
 	world.add_child(plinth)
 
+	# Flanking silhouetted stone arch, glowing Waystone, sculpted pine trees & warm lantern
+	WorldDecor.add_stone_arch(world, Vector3(1.85, 0.0, -1.6), Color(0.28, 0.34, 0.36), 5.6, 5.2)
+	var ws := ModelLoader.instantiate_glb("res://resources/models/prop_waystone.glb")
+	ws.position = Vector3(4.3, -0.1, -2.1)
+	ws.scale = Vector3.ONE * 1.15
+	world.add_child(ws)
+
+	_waystone_ring = MeshInstance3D.new()
+	var tm := TorusMesh.new(); tm.inner_radius = 0.48; tm.outer_radius = 0.56
+	_waystone_ring.mesh = tm; _waystone_ring.position = Vector3(4.3, 1.85, -2.1)
+	_waystone_ring.rotation = Vector3(0.25, 0.0, 0.22)
+	_waystone_ring.material_override = ProceduralTextures.get_emissive_material(Color(0.38, 0.92, 1.0), 2.2)
+	world.add_child(_waystone_ring)
+
+	WorldDecor.add_lantern(world, Vector3(-0.75, 3.0, -1.4), Color(1.0, 0.78, 0.34), 2.2, 9.0)
+	WorldDecor.add_tree(world, Vector3(-3.6, -0.2, 0), 1.35, Color(0.14, 0.36, 0.24), -4.8, true)
+	WorldDecor.add_tree(world, Vector3(6.8, -0.2, 0), 1.5, Color(0.14, 0.34, 0.24), -5.4, true)
+	WorldDecor.add_tree(world, Vector3(-1.4, -0.2, 0), 1.15, Color(0.12, 0.30, 0.22), -7.6, true)
+	WorldDecor.add_tree(world, Vector3(4.2, -0.2, 0), 1.25, Color(0.12, 0.30, 0.22), -8.2, true)
+	WorldDecor.add_ambient_particles(world, Vector3(1.8, 2.4, -1.0), "forest")
+
+	# Distant mountain silhouettes
+	for cfg in [[-7.0, 12.0, -17.0, 7.5], [1.5, 14.0, -21.0, 9.0], [10.0, 15.0, -19.0, 8.2]]:
+		var mtn := MeshInstance3D.new()
+		var cm := CylinderMesh.new(); cm.top_radius = 0.8; cm.bottom_radius = cfg[3]; cm.height = cfg[1]; cm.radial_segments = 6
+		mtn.mesh = cm; mtn.position = Vector3(cfg[0], cfg[1] * 0.38 - 1.5, cfg[2])
+		mtn.material_override = ProceduralTextures.get_simple_material(Color(0.06, 0.12, 0.20), 0.96)
+		world.add_child(mtn)
+
+	# Kael in crisp 3/4 heroic stance facing toward the viewer (local +Z -> world -0.42 rad)!
 	_diorama_hero = PlayerModel.new()
-	_diorama_hero.position = Vector3(1.8, 0.0, 0.0)
+	_diorama_hero.position = Vector3(1.85, 0.18, 0.0)
+	_diorama_hero.rotation.y = -PI * 0.5 - 0.42
 	world.add_child(_diorama_hero)
 
 	var cam := Camera3D.new()
-	cam.position = Vector3(0.4, 1.85, 6.2)
-	cam.look_at_from_position(cam.position, Vector3(1.5, 1.1, 0.0), Vector3.UP)
+	cam.fov = 44.0
+	cam.position = Vector3(0.45, 1.85, 5.75)
+	cam.look_at_from_position(cam.position, Vector3(1.55, 1.45, -0.4), Vector3.UP)
 	cam.current = true
 	world.add_child(cam)
 
 
 func _process(delta: float) -> void:
 	if _diorama_hero != null:
-		_diorama_hero.rotation.y += delta * 0.35
+		_diorama_hero.update_pose(delta, Vector3.ZERO, true, 1.0, false, false, 0.0, 0.0)
+		_diorama_hero.rotation.y = -PI * 0.5 - 0.42 + sin(Time.get_ticks_msec() * 0.00055) * 0.28
+	if _waystone_ring != null:
+		_waystone_ring.rotation.y += delta * 1.15
 
 
 func _build_ui() -> void:
 	var grad := ColorRect.new()
 	grad.set_anchors_preset(Control.PRESET_FULL_RECT)
-	grad.color = Color(0.03, 0.05, 0.1, 0.38)
+	grad.color = Color(0.02, 0.04, 0.09, 0.26)
 	grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(grad)
 
@@ -95,15 +166,15 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "AETHERBLADE\nCHRONICLES"
 	title.add_theme_font_size_override("font_size", 52)
-	title.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
-	title.add_theme_color_override("font_outline_color", Color(0.05, 0.12, 0.24))
-	title.add_theme_constant_override("outline_size", 8)
+	title.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+	title.add_theme_color_override("font_outline_color", Color(0.04, 0.10, 0.22))
+	title.add_theme_constant_override("outline_size", 9)
 	col.add_child(title)
 
 	var sub := Label.new()
 	sub.text = "A 2.5D Action-Adventure Across Vaeloria"
 	sub.add_theme_font_size_override("font_size", 18)
-	sub.add_theme_color_override("font_color", Color(0.55, 0.85, 0.96))
+	sub.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0))
 	col.add_child(sub)
 
 	var has_save := SaveManager.has_save()
@@ -112,11 +183,11 @@ func _build_ui() -> void:
 	btn_cont.pressed.connect(_on_continue)
 	col.add_child(btn_cont)
 
-	var btn_new := _make_btn("NEW GAME", Color(0.2, 0.42, 0.72))
+	var btn_new := _make_btn("NEW GAME", Color(0.2, 0.44, 0.78))
 	btn_new.pressed.connect(_on_new_game)
 	col.add_child(btn_new)
 
-	var btn_set := _make_btn("SETTINGS", Color(0.26, 0.3, 0.42))
+	var btn_set := _make_btn("SETTINGS", Color(0.24, 0.28, 0.40))
 	btn_set.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click")
 		_settings_panel.visible = not _settings_panel.visible
@@ -130,7 +201,7 @@ func _build_ui() -> void:
 
 	_status_label = Label.new()
 	_status_label.text = "Save ready" if has_save else "Ready for a new journey"
-	_status_label.add_theme_color_override("font_color", Color(0.75, 0.84, 0.94))
+	_status_label.add_theme_color_override("font_color", Color(0.78, 0.86, 0.96))
 	col.add_child(_status_label)
 
 	_build_settings_panel()
@@ -142,11 +213,11 @@ func _make_btn(label: String, tint: Color) -> Button:
 	b.custom_minimum_size = Vector2(290, 52)
 	b.add_theme_font_size_override("font_size", 20)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = tint
+	sb.bg_color = Color(tint.r, tint.g, tint.b, 0.92)
 	sb.corner_radius_top_left = 10; sb.corner_radius_top_right = 10
 	sb.corner_radius_bottom_left = 10; sb.corner_radius_bottom_right = 10
 	sb.border_width_left = 2; sb.border_width_top = 2; sb.border_width_right = 2; sb.border_width_bottom = 2
-	sb.border_color = tint.lightened(0.35)
+	sb.border_color = tint.lightened(0.38)
 	b.add_theme_stylebox_override("normal", sb)
 	return b
 

@@ -97,8 +97,10 @@ func _load_zone(zone_id: String, spawn_id: String) -> void:
 
 	var info := ZoneBuilder.build_zone(_zone_root, zone_id, _vfx, _proj_root, _pickups_root)
 	var spawn_pos := ZoneBuilder.get_spawn_pos(zone_id, spawn_id)
-	_player.global_position = spawn_pos + Vector3(0.0, 0.3, 0.0)
+	_player.global_position = spawn_pos + Vector3(0.0, 0.08, 0.0)
 	_player.velocity = Vector3.ZERO
+	_player.set("_was_on_floor", true)
+	_player.set("_spawn_grace", 0.32)
 	_player.set("_last_safe_pos", _player.global_position)
 
 	_camera.set_bounds(info["bounds_min"], info["bounds_max"])

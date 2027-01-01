@@ -15,11 +15,9 @@ func _ready() -> void:
 	col.shape = bs; col.position.y = 0.48
 	add_child(col)
 
-	var m := MeshInstance3D.new()
-	var cm := CylinderMesh.new(); cm.top_radius = 0.28; cm.bottom_radius = 0.36; cm.height = 0.88
-	m.mesh = cm; m.position.y = 0.44
-	m.material_override = ProceduralTextures.get_simple_material(Color(0.58, 0.42, 0.28), 0.8)
-	add_child(m)
+	var urn := ModelLoader.instantiate_glb("res://resources/models/prop_urn.glb")
+	urn.scale = Vector3.ONE * 1.05
+	add_child(urn)
 
 
 func receive_damage(_payload: Dictionary) -> float:

@@ -1,6 +1,6 @@
 class_name WorldProps
 extends RefCounted
-## Factory helpers for all interactive 2.5D world props (portals, chests, switches, checkpoints, shrines, etc.).
+## Factory helpers for sculpted 2.5D world props (runic waystones, arched doors, barrel chests, shrines, etc.).
 
 
 static func add_checkpoint(parent: Node3D, pos: Vector3, zone_id: String, spawn_id: String, vfx: VFXManager) -> Area3D:
@@ -10,12 +10,30 @@ static func add_checkpoint(parent: Node3D, pos: Vector3, zone_id: String, spawn_
 	var col := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(1.8, 3.0, 2.0); col.shape = bs; col.position.y = 1.2
 	a.add_child(col)
 
-	var pillar := MeshInstance3D.new()
-	var pm := CylinderMesh.new(); pm.top_radius = 0.28; pm.bottom_radius = 0.48; pm.height = 2.4
-	pillar.mesh = pm; pillar.position.y = 1.2
-	var mat := ProceduralTextures.get_emissive_material(Color(0.32, 0.85, 0.95), 0.7)
-	pillar.material_override = mat
-	a.add_child(pillar)
+	var ws := ModelLoader.instantiate_glb("res://resources/models/prop_waystone.glb")
+	ws.position = Vector3(0, 0, -0.55)
+	a.add_child(ws)
+
+	# Orbiting glowing rune halo ring around floating crystal
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new(); tm.inner_radius = 0.44; tm.outer_radius = 0.50; tm.rings = 20; tm.ring_segments = 8
+	ring.mesh = tm; ring.position = Vector3(0, 1.68, -0.55)
+	ring.rotation = Vector3(0.32, 0.0, 0.18)
+	ring.material_override = ProceduralTextures.get_emissive_material(Color(0.38, 0.92, 1.0), 2.0, 0.85)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.add_child(ring)
+
+	if GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM:
+		var lt := OmniLight3D.new()
+		lt.position = Vector3(0, 1.8, -0.3)
+		lt.light_color = Color(0.38, 0.92, 1.0)
+		lt.light_energy = 1.6
+		lt.omni_range = 6.5
+		a.add_child(lt)
+
+	# Gentle hovering crystal & ring spin
+	var tw := ring.create_tween().set_loops()
+	tw.tween_property(ring, "rotation:y", TAU, 6.0).as_relative()
 
 	a.body_entered.connect(func(body: Node3D) -> void:
 		if body.is_in_group("player"):
@@ -27,7 +45,7 @@ static func add_checkpoint(parent: Node3D, pos: Vector3, zone_id: String, spawn_
 			SaveManager.save_game()
 			AudioManager.play_sfx("pickup_mana")
 			if vfx != null:
-				vfx.spawn_ring(pos + Vector3(0, 1.2, 0), Color(0.45, 0.95, 1.0), 2.8, 0.35, true)
+				vfx.spawn_ring(pos + Vector3(0, 1.4, 0), Color(0.45, 0.95, 1.0), 2.8, 0.36, true)
 			GameState.notify("Waystone Activated — Progress Saved", Color(0.45, 0.96, 1.0))
 	)
 	parent.add_child(a)
@@ -41,17 +59,31 @@ static func add_door_portal(parent: Node3D, pos: Vector3, target_zone: String, t
 	var col := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(2.4, 3.0, 2.0); col.shape = bs; col.position.y = 1.4
 	a.add_child(col)
 
-	var frame := MeshInstance3D.new(); var fm := BoxMesh.new(); fm.size = Vector3(1.5, 2.3, 0.28)
-	frame.mesh = fm; frame.position = Vector3(0, 1.15, -0.65)
-	frame.material_override = ProceduralTextures.get_emissive_material(Color(1.0, 0.84, 0.42), 0.75)
-	a.add_child(frame)
+	var door := ModelLoader.instantiate_glb("res://resources/models/prop_door.glb")
+	door.position = Vector3(0, 0, -0.78)
+	door.scale = Vector3.ONE * 1.12
+	a.add_child(door)
+
+	# Warm sconce lantern glow beside the arched doorway
+	var sconce := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.14; sm.height = 0.28
+	sconce.mesh = sm; sconce.position = Vector3(1.12, 1.82, -0.58)
+	sconce.material_override = ProceduralTextures.get_emissive_material(Color(1.0, 0.78, 0.32), 2.2)
+	sconce.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.add_child(sconce)
+	if GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM:
+		var lt := OmniLight3D.new()
+		lt.position = Vector3(0.0, 2.0, -0.25)
+		lt.light_color = Color(1.0, 0.78, 0.38)
+		lt.light_energy = 1.25
+		lt.omni_range = 5.2
+		a.add_child(lt)
 
 	var lbl := Label3D.new()
 	lbl.text = label_text
-	lbl.position = Vector3(0, 2.75, -0.2)
+	lbl.position = Vector3(0, 3.25, -0.3)
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.font_size = 28; lbl.outline_size = 7; lbl.pixel_size = 0.01
-	lbl.modulate = Color(1.0, 0.92, 0.62)
+	lbl.font_size = 26; lbl.outline_size = 7; lbl.pixel_size = 0.0095
+	lbl.modulate = Color(1.0, 0.92, 0.65)
 	a.add_child(lbl)
 
 	a.set_meta("target_zone", target_zone)
@@ -77,19 +109,26 @@ static func add_portal(parent: Node3D, pos: Vector3, target_zone: String, target
 	a.add_child(col)
 
 	var arch := MeshInstance3D.new()
-	var tm := TorusMesh.new(); tm.inner_radius = 1.05; tm.outer_radius = 1.32
-	arch.mesh = tm; arch.position.y = 1.5
+	var tm := TorusMesh.new(); tm.inner_radius = 1.05; tm.outer_radius = 1.30
+	arch.mesh = tm; arch.position.y = 1.55
 	arch.rotation.x = PI * 0.5
 	arch.scale = Vector3(1.0, 1.25, 0.35)
-	arch.material_override = ProceduralTextures.get_emissive_material(Color(0.48, 0.86, 1.0), 1.8)
+	arch.material_override = ProceduralTextures.get_emissive_material(Color(0.42, 0.88, 1.0), 2.1)
 	a.add_child(arch)
+
+	var core := MeshInstance3D.new()
+	var qm := CylinderMesh.new(); qm.top_radius = 1.02; qm.bottom_radius = 1.02; qm.height = 0.08
+	core.mesh = qm; core.position.y = 1.55; core.rotation.x = PI * 0.5; core.scale = Vector3(1.0, 1.0, 1.22)
+	core.material_override = ProceduralTextures.get_emissive_material(Color(0.28, 0.72, 1.0), 1.4, 0.38)
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.add_child(core)
 
 	var lbl := Label3D.new()
 	lbl.text = label_text
-	lbl.position = Vector3(0, 3.3, 0)
+	lbl.position = Vector3(0, 3.35, 0)
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.font_size = 34; lbl.outline_size = 8; lbl.pixel_size = 0.011
-	lbl.modulate = Color(0.85, 0.95, 1.0)
+	lbl.font_size = 32; lbl.outline_size = 8; lbl.pixel_size = 0.011
+	lbl.modulate = Color(0.85, 0.96, 1.0)
 	a.add_child(lbl)
 
 	var triggered := [false]
@@ -111,27 +150,33 @@ static func add_chest(parent: Node3D, pos: Vector3, chest_id: String, reward: Di
 	var col := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(1.5, 1.4, 1.8); col.shape = bs; col.position.y = 0.6
 	a.add_child(col)
 
-	var box := MeshInstance3D.new()
-	var bm := BoxMesh.new(); bm.size = Vector3(1.15, 0.78, 0.78)
-	box.mesh = bm; box.position.y = 0.42
+	var chest := ModelLoader.instantiate_glb("res://resources/models/prop_chest.glb")
+	chest.position = Vector3(0, 0, -0.15)
+	chest.scale = Vector3.ONE * 1.12
+	var mats := ModelLoader.make_unique_materials(chest)
 	var opened := GameState.opened_chests.has(chest_id)
-	box.material_override = ProceduralTextures.get_simple_material(Color(0.35, 0.25, 0.16) if opened else Color(0.68, 0.48, 0.18), 0.45, 0.35)
-	a.add_child(box)
+	if opened and mats.size() >= 1:
+		mats[0].albedo_color = Color(0.55, 0.52, 0.50)
+	a.add_child(chest)
 
-	var trim := MeshInstance3D.new()
-	var trm := BoxMesh.new(); trm.size = Vector3(1.22, 0.16, 0.84)
-	trim.mesh = trm; trim.position.y = 0.68
-	trim.material_override = ProceduralTextures.get_emissive_material(Color(1.0, 0.82, 0.26), 0.3 if opened else 1.4)
-	a.add_child(trim)
+	# Subtle golden gleam halo on unopened chests
+	var glow := MeshInstance3D.new(); var gs := SphereMesh.new(); gs.radius = 0.16; gs.height = 0.32
+	glow.mesh = gs; glow.position = Vector3(0, 0.52, 0.30)
+	glow.material_override = ProceduralTextures.get_emissive_material(Color(1.0, 0.86, 0.32), 2.0, 0.72)
+	glow.visible = not opened
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.add_child(glow)
 
 	a.body_entered.connect(func(body: Node3D) -> void:
 		if not body.is_in_group("player") or GameState.opened_chests.has(chest_id):
 			return
 		GameState.opened_chests.append(chest_id)
 		AudioManager.play_sfx("chest")
-		trim.material_override = ProceduralTextures.get_emissive_material(Color(0.5, 0.5, 0.5), 0.1)
+		glow.visible = false
+		if mats.size() >= 1:
+			mats[0].albedo_color = Color(0.55, 0.52, 0.50)
 		if vfx != null:
-			vfx.spawn_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.28), 16, 7.2, 12.0, 1.0)
+			vfx.spawn_burst(pos + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.28), 18, 7.2, 12.0, 1.15)
 		var kind := str(reward.get("kind", "coins"))
 		if kind == "coins":
 			var amt := int(reward.get("amount", 60))
@@ -162,17 +207,15 @@ static func add_spell_shrine(parent: Node3D, pos: Vector3, spell_id: String, vfx
 
 	var s := GameData.get_spell(spell_id)
 	var col_c := GameData.parse_color(str(s.get("color", "#4fc3f7")))
-	var orb := MeshInstance3D.new()
-	var sm := SphereMesh.new(); sm.radius = 0.42; sm.height = 0.84
-	orb.mesh = sm; orb.position.y = 1.65
-	orb.material_override = ProceduralTextures.get_emissive_material(col_c, 2.2)
-	a.add_child(orb)
+	var ws := ModelLoader.instantiate_glb("res://resources/models/prop_waystone.glb")
+	ws.scale = Vector3(0.85, 0.72, 0.85)
+	a.add_child(ws)
 
-	var ped := MeshInstance3D.new()
-	var pm := CylinderMesh.new(); pm.top_radius = 0.45; pm.bottom_radius = 0.58; pm.height = 0.9
-	ped.mesh = pm; ped.position.y = 0.45
-	ped.material_override = ProceduralTextures.get_simple_material(Color(0.32, 0.34, 0.42), 0.5, 0.3)
-	a.add_child(ped)
+	var orb := MeshInstance3D.new()
+	var sm := SphereMesh.new(); sm.radius = 0.34; sm.height = 0.68
+	orb.mesh = sm; orb.position.y = 1.68
+	orb.material_override = ProceduralTextures.get_emissive_material(col_c, 2.5)
+	a.add_child(orb)
 
 	var lbl := Label3D.new()
 	lbl.text = str(s.get("name", spell_id))
@@ -231,8 +274,13 @@ static func add_moving_platform(parent: Node3D, start_pos: Vector3, end_pos: Vec
 	body.add_child(col)
 	var m := MeshInstance3D.new()
 	var bm := BoxMesh.new(); bm.size = size; m.mesh = bm
-	m.material_override = ProceduralTextures.get_ground_material(theme, true)
+	m.material_override = ProceduralTextures.get_ground_material(theme, false)
 	body.add_child(m)
+	var cap := MeshInstance3D.new()
+	var cbm := BoxMesh.new(); cbm.size = Vector3(size.x + 0.14, 0.20, size.z + 0.16); cap.mesh = cbm
+	cap.position.y = size.y * 0.5 - 0.06
+	cap.material_override = ProceduralTextures.get_cap_material(theme)
+	body.add_child(cap)
 	parent.add_child(body)
 
 	var t := body.create_tween().set_loops().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
@@ -249,8 +297,7 @@ static func add_phase_platform(parent: Node3D, pos: Vector3, size: Vector3) -> S
 	body.add_child(col)
 	var m := MeshInstance3D.new()
 	var bm := BoxMesh.new(); bm.size = size; m.mesh = bm
-	var mat := ProceduralTextures.get_emissive_material(Color(0.68, 0.45, 1.0), 1.3, 0.16)
-	m.material_override = mat
+	m.material_override = ProceduralTextures.get_emissive_material(Color(0.68, 0.45, 1.0), 1.3, 0.16)
 	body.add_child(m)
 	body.collision_layer = 1 if GameState.phase_active else 0
 

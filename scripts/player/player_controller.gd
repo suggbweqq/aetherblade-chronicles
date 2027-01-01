@@ -39,6 +39,7 @@ var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _air_jumps_left: int = 1
 var _was_on_floor: bool = true
+var _spawn_grace: float = 0.32
 var _double_jump_spin: float = 0.0
 var _sprint_charge: float = 0.0
 
@@ -152,11 +153,13 @@ func _physics_process(delta: float) -> void:
 		model.update_pose(delta, velocity, false, facing, true, false, _invuln_timer, 0.0)
 		return
 
+	if _spawn_grace > 0.0:
+		_spawn_grace -= delta
 	var on_floor_now := is_on_floor()
 	if on_floor_now:
 		_coyote_timer = COYOTE_TIME
 		_air_jumps_left = 1
-		if not _was_on_floor and velocity.y <= 0.0:
+		if not _was_on_floor and velocity.y <= 0.0 and _spawn_grace <= 0.0:
 			AudioManager.play_sfx("land", 0.1)
 			if vfx != null:
 				vfx.spawn_ring(global_position + Vector3(0, 0.05, 0), Color(0.82, 0.88, 0.92), 1.2, 0.22, false)
@@ -460,5 +463,7 @@ func respawn_at(pos: Vector3) -> void:
 	_invuln_timer = 1.2
 	_hurt_stun = 0.0
 	_grapple_timer = 0.0
+	_was_on_floor = true
+	_spawn_grace = 0.32
 	_last_safe_pos = global_position
 	GameState.restore_full()

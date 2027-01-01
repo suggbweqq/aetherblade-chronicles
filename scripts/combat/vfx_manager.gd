@@ -1,23 +1,23 @@
 class_name VFXManager
 extends Node3D
-## Pooled 3D particle bursts, shockwaves, slash rings, and floating damage numbers.
+## Pooled soft-glowing particle bursts, shockwaves, slash rings, and floating damage numbers.
 
 var _spark_pool: ObjectPool
 var _label_pool: ObjectPool
 var _ring_pool: ObjectPool
-var _spark_mesh: BoxMesh
+var _spark_mesh: QuadMesh
 var _ring_mesh: TorusMesh
 var _active_fx: Array[Dictionary] = []
 
 
 func _ready() -> void:
-	_spark_mesh = BoxMesh.new()
-	_spark_mesh.size = Vector3(0.16, 0.16, 0.16)
+	_spark_mesh = QuadMesh.new()
+	_spark_mesh.size = Vector2(0.32, 0.32)
 
 	_ring_mesh = TorusMesh.new()
 	_ring_mesh.inner_radius = 0.35
-	_ring_mesh.outer_radius = 0.52
-	_ring_mesh.rings = 16
+	_ring_mesh.outer_radius = 0.50
+	_ring_mesh.rings = 20
 	_ring_mesh.ring_segments = 8
 
 	_spark_pool = ObjectPool.new()
@@ -79,14 +79,13 @@ func _process(delta: float) -> void:
 				vel.y -= float(fx["grav"]) * delta
 				fx["vel"] = vel
 				node.position += vel * delta
-				node.scale = Vector3.ONE * lerpf(float(fx["scale0"]), 0.08, t)
-				node.rotation += Vector3(6.0, 4.0, 3.0) * delta
+				node.scale = Vector3.ONE * lerpf(float(fx["scale0"]), 0.12, t)
 			elif kind == "ring":
 				var s := lerpf(0.4, float(fx["scale1"]), t)
 				node.scale = Vector3(s, s, s * 0.4)
 				var mat := node.get("material_override") as StandardMaterial3D
 				if mat != null:
-					mat.albedo_color.a = 1.0 - t
+					mat.albedo_color.a = (1.0 - t) * 0.85
 			elif kind == "label":
 				node.position += Vector3(0.0, 1.55 * delta, 0.0)
 				(node as Label3D).modulate.a = 1.0 - t * t
@@ -95,7 +94,13 @@ func _process(delta: float) -> void:
 
 func spawn_burst(pos: Vector3, color: Color, count: int = 8, speed: float = 6.5, grav: float = 14.0, size: float = 1.0) -> void:
 	var actual := maxi(2, int(round(float(count) * GraphicsManager.particles_multiplier())))
-	var mat := ProceduralTextures.get_emissive_material(color, 1.8)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ProceduralTextures.get_glow_dot_texture()
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.95)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for i in range(actual):
 		var sp := _spark_pool.acquire() as MeshInstance3D
 		if sp == null:
@@ -114,11 +119,12 @@ func spawn_ring(pos: Vector3, color: Color, end_scale: float = 2.4, duration: fl
 	if r == null:
 		return
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(color.r, color.g, color.b, 0.9)
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.85)
 	mat.emission_enabled = true
 	mat.emission = color
-	mat.emission_energy_multiplier = 2.0
+	mat.emission_energy_multiplier = 2.2
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	r.material_override = mat
 	r.position = pos
 	r.rotation = Vector3(0.0, 0.0, 0.0) if vertical else Vector3(PI * 0.5, 0.0, 0.0)

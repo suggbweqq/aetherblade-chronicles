@@ -212,11 +212,14 @@ func _test_ui_and_touch_controls() -> void:
 
 func _test_organic_glb_models() -> void:
 	for glb_name in [
-		"hero_torso.glb", "hero_head.glb", "hero_cape.glb", "hero_limb.glb",
+		"hero_torso.glb", "hero_head.glb", "hero_cape.glb", "hero_limb.glb", "hero_boot.glb",
 		"npc_villager.glb",
 		"enemy_mossling.glb", "enemy_bat.glb", "enemy_charger.glb",
 		"enemy_snapper.glb", "enemy_wisp.glb", "enemy_knight.glb",
-		"boss_colossus.glb", "boss_glacier.glb", "boss_sovereign.glb"
+		"boss_colossus.glb", "boss_glacier.glb", "boss_sovereign.glb",
+		"prop_door.glb", "prop_chest.glb", "prop_waystone.glb", "prop_lantern.glb",
+		"prop_tree.glb", "prop_pine.glb", "prop_urn.glb",
+		"prop_bed.glb", "prop_bookshelf.glb", "prop_table.glb", "prop_fireplace.glb"
 	]:
 		var inst := ModelLoader.instantiate_glb("res://resources/models/" + glb_name)
 		var meshes := ModelLoader.collect_meshes(inst)
