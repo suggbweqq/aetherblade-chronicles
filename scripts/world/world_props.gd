@@ -105,7 +105,7 @@ static func add_npc(parent: Node3D, pos: Vector3, p_name: String, color: Color, 
 	return npc
 
 
-static func add_portal(parent: Node3D, pos: Vector3, target_zone: String, target_spawn: String, label_text: String) -> Area3D:
+static func add_portal(parent: Node3D, pos: Vector3, target_zone: String, target_spawn: String, label_text: String, required_boss_id: String = "", vfx: VFXManager = null) -> Area3D:
 	var a := Area3D.new()
 	a.add_to_group("zone_portal")
 	a.position = Vector3(pos.x, pos.y, 0.0)
@@ -113,13 +113,22 @@ static func add_portal(parent: Node3D, pos: Vector3, target_zone: String, target
 	var col := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(1.8, 3.2, 2.0); col.shape = bs; col.position.y = 1.5
 	a.add_child(col)
 
+	var is_sealed := required_boss_id != "" and not GameState.defeated_bosses.has(required_boss_id)
+	a.set_meta("required_boss_id", required_boss_id)
+	a.set_meta("is_sealed", is_sealed)
+
+	var cyan_arch := Color(0.42, 0.88, 1.0)
+	var cyan_core := Color(0.28, 0.72, 1.0)
+	var seal_arch := Color(0.96, 0.22, 0.26)
+	var seal_core := Color(0.72, 0.12, 0.18)
+
 	var arch := MeshInstance3D.new()
 	var tm := TorusMesh.new(); tm.inner_radius = 1.02; tm.outer_radius = 1.24
 	arch.mesh = tm; arch.position.y = 1.62
 	arch.rotation.x = PI * 0.5
 	# After rotation.x=PI/2, local Y -> world Z (depth), local Z -> world -Y (height)!
 	arch.scale = Vector3(1.0, 0.35, 1.24)
-	arch.material_override = ProceduralTextures.get_emissive_material(Color(0.42, 0.88, 1.0), 2.3)
+	arch.material_override = ProceduralTextures.get_emissive_material(seal_arch if is_sealed else cyan_arch, 2.3)
 	a.add_child(arch)
 
 	# Carved stone pillars framing the dimensional gateway
@@ -133,23 +142,76 @@ static func add_portal(parent: Node3D, pos: Vector3, target_zone: String, target
 	var core := MeshInstance3D.new()
 	var qm := CylinderMesh.new(); qm.top_radius = 1.02; qm.bottom_radius = 1.02; qm.height = 0.08
 	core.mesh = qm; core.position.y = 1.62; core.rotation.x = PI * 0.5; core.scale = Vector3(1.0, 1.0, 1.22)
-	core.material_override = ProceduralTextures.get_emissive_material(Color(0.28, 0.72, 1.0), 1.6, 0.42)
+	core.material_override = ProceduralTextures.get_emissive_material(seal_core if is_sealed else cyan_core, 1.6, 0.58 if is_sealed else 0.42)
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	a.add_child(core)
 
+	# Crossed iron-gold seal bars while locked by an active boss
+	var seal_group := Node3D.new()
+	seal_group.name = "BossSealBars"
+	seal_group.visible = is_sealed
+	var bar_mat := ProceduralTextures.get_simple_material(Color(0.24, 0.18, 0.20), 0.35, 0.85)
+	for ang in [-0.62, 0.62]:
+		var sb := MeshInstance3D.new(); var sbm := BoxMesh.new(); sbm.size = Vector3(2.45, 0.16, 0.14)
+		sb.mesh = sbm; sb.position = Vector3(0, 1.62, 0.12); sb.rotation.z = ang; sb.material_override = bar_mat
+		seal_group.add_child(sb)
+	var lock_gem := MeshInstance3D.new(); var lgm := BoxMesh.new(); lgm.size = Vector3(0.42, 0.42, 0.18)
+	lock_gem.mesh = lgm; lock_gem.position = Vector3(0, 1.62, 0.18); lock_gem.rotation.z = PI * 0.25
+	lock_gem.material_override = ProceduralTextures.get_emissive_material(Color(1.0, 0.34, 0.24), 2.2)
+	seal_group.add_child(lock_gem)
+	a.add_child(seal_group)
+
+	# Physical solid barrier right behind the seal so player can't walk/jump behind a locked boss portal
+	var seal_wall := StaticBody3D.new()
+	seal_wall.collision_layer = 1 if is_sealed else 0
+	seal_wall.collision_mask = 0
+	var sw_col := CollisionShape3D.new(); var sw_bs := BoxShape3D.new(); sw_bs.size = Vector3(0.6, 12.0, 3.0)
+	sw_col.shape = sw_bs; sw_col.position = Vector3(0.85, 5.5, 0.0)
+	seal_wall.add_child(sw_col)
+	a.add_child(seal_wall)
+
 	var lbl := Label3D.new()
-	lbl.text = label_text
-	lbl.position = Vector3(0, 3.35, 0)
+	lbl.text = ("%s\n[Defeat Boss]" % label_text) if is_sealed else label_text
+	lbl.position = Vector3(0, 3.55 if is_sealed else 3.35, 0)
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.font_size = 32; lbl.outline_size = 8; lbl.pixel_size = 0.011
-	lbl.modulate = Color(0.85, 0.96, 1.0)
+	lbl.font_size = 30; lbl.outline_size = 8; lbl.pixel_size = 0.011
+	lbl.modulate = Color(1.0, 0.56, 0.50) if is_sealed else Color(0.85, 0.96, 1.0)
 	a.add_child(lbl)
 
+	if required_boss_id != "":
+		var unlock_fn := func(defeated_id: String) -> void:
+			if defeated_id != required_boss_id or not is_instance_valid(a):
+				return
+			a.set_meta("is_sealed", false)
+			seal_group.visible = false
+			seal_wall.collision_layer = 0
+			arch.material_override = ProceduralTextures.get_emissive_material(cyan_arch, 2.4)
+			core.material_override = ProceduralTextures.get_emissive_material(cyan_core, 1.8, 0.44)
+			lbl.text = label_text
+			lbl.position.y = 3.35
+			lbl.modulate = Color(0.85, 0.96, 1.0)
+			if vfx != null:
+				vfx.spawn_ring(pos + Vector3(0, 1.62, 0.2), cyan_arch, 4.2, 0.45, true)
+			GameState.notify("Portal Unlocked — Proceed to %s!" % label_text, Color(0.45, 0.96, 1.0))
+		GameState.boss_defeated_event.connect(unlock_fn)
+		a.tree_exiting.connect(func() -> void:
+			if GameState.boss_defeated_event.is_connected(unlock_fn):
+				GameState.boss_defeated_event.disconnect(unlock_fn)
+		)
+
 	var triggered := [false]
+	var last_warn_ms := [0]
 	a.body_entered.connect(func(body: Node3D) -> void:
 		if triggered[0] or not body.is_in_group("player"):
 			return
 		if GameState.has_meta("portal_lock_until") and Time.get_ticks_msec() < int(GameState.get_meta("portal_lock_until")):
+			return
+		if bool(a.get_meta("is_sealed", false)):
+			var now := Time.get_ticks_msec()
+			if now - last_warn_ms[0] > 1400:
+				last_warn_ms[0] = now
+				AudioManager.play_sfx("ui_click")
+				GameState.notify("Defeat the boss first to unlock %s!" % label_text, Color(1.0, 0.46, 0.42))
 			return
 		triggered[0] = true
 		AudioManager.play_sfx("phase")

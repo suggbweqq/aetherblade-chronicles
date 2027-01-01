@@ -165,6 +165,20 @@ func _test_enemy_and_boss_logic() -> void:
 	_assert(not b.shield_active, "Magic shatters Glacier Warden Ice Shield")
 	b.queue_free()
 
+	# Boss-locked exit portal verification
+	GameState.reset_new_game()
+	var holder := Node3D.new(); add_child(holder)
+	var vfx_t := VFXManager.new(); add_child(vfx_t)
+	var sealed_p := WorldProps.add_portal(holder, Vector3(10, 0, 0), "ashen_graveyard", "from_ruins", "Ashen Graveyard", "elderroot_colossus", vfx_t)
+	_assert(bool(sealed_p.get_meta("is_sealed", false)), "Exit portal is sealed while boss is alive")
+	var bars := sealed_p.get_node_or_null("BossSealBars") as Node3D
+	_assert(bars != null and bars.visible, "Seal bars visible while boss is alive")
+	GameState.mark_boss_defeated("elderroot_colossus", "sunken_ruins")
+	_assert(not bool(sealed_p.get_meta("is_sealed", true)), "Exit portal unlocks immediately when boss is defeated")
+	_assert(bars != null and not bars.visible, "Seal bars disappear when boss is defeated")
+	holder.queue_free(); vfx_t.queue_free()
+	GameState.reset_new_game()
+
 
 func _test_player_combat_physics() -> void:
 	GameState.reset_new_game()

@@ -16,6 +16,7 @@ signal boss_bar_changed(visible: bool, boss_name: String, hp: float, max_hp: flo
 signal zone_transition_requested(zone_id: String, spawn_id: String)
 signal settings_changed
 signal campaign_completed
+signal boss_defeated_event(boss_id: String)
 
 var current_zone: String = "hero_cottage"
 var current_spawn: String = "spawn_bed"
@@ -418,6 +419,7 @@ func mark_boss_defeated(boss_id: String, zone_id: String) -> void:
 		defeated_bosses.append(boss_id)
 	if not completed_zones.has(zone_id):
 		completed_zones.append(zone_id)
+	boss_defeated_event.emit(boss_id)
 
 
 func add_relic(relic_id: String) -> void:

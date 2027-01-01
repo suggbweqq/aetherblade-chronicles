@@ -418,7 +418,7 @@ static func _build_sunken_ruins(root: Node3D, theme: String, vfx: VFXManager, pr
 	_spawn_enemy(root, "bramble_snap", Vector3(18, 0.2, 0), 1.15, vfx, proj, pick)
 	_spawn_enemy(root, "mossling", Vector3(26, 0.2, 0), 1.2, vfx, proj, pick)
 	_spawn_boss(root, "elderroot_colossus", Vector3(48, 0.2, 0), vfx, proj, pick)
-	WorldProps.add_portal(root, Vector3(64.5, 0, 0), "ashen_graveyard", "from_ruins", "Ashen Graveyard")
+	WorldProps.add_portal(root, Vector3(64.5, 0, 0), "ashen_graveyard", "from_ruins", "Ashen Graveyard", "elderroot_colossus", vfx)
 	return {"min": Vector2(2.0, 2.0), "max": Vector2(61.0, 10.0)}
 
 
@@ -503,7 +503,7 @@ static func _build_frost_citadel(root: Node3D, theme: String, vfx: VFXManager, p
 	WorldProps.add_spell_shrine(root, Vector3(14, 0, 0), "phase_shift", vfx)
 	WorldProps.add_chest(root, Vector3(22, 0, 0), "chest_citadel_frost", {"kind": "crest", "id": "frost_crest"}, vfx)
 	_spawn_boss(root, "glacier_warden", Vector3(46, 0.3, 0), vfx, proj, pick)
-	WorldProps.add_portal(root, Vector3(62.5, 0, 0), "eclipse_keep", "from_citadel", "Eclipse Keep")
+	WorldProps.add_portal(root, Vector3(62.5, 0, 0), "eclipse_keep", "from_citadel", "Eclipse Keep", "glacier_warden", vfx)
 	return {"min": Vector2(2.0, 2.0), "max": Vector2(60.0, 11.0)}
 
 
