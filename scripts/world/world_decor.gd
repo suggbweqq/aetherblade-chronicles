@@ -1,6 +1,6 @@
 class_name WorldDecor
 extends RefCounted
-## Rich 2.5D architectural & environmental dressing (timbered cottages, sculpted trees, pines, mullioned windows, soft fireflies).
+## Rich 2.5D architectural & biome dressing across all 11 zones of Vaeloria.
 
 
 static func add_cottage(parent: Node3D, pos: Vector3, wall_col: Color, roof_col: Color, width: float = 5.4, height: float = 3.8) -> void:
@@ -12,15 +12,12 @@ static func add_cottage(parent: Node3D, pos: Vector3, wall_col: Color, roof_col:
 	var stone_m := ProceduralTextures.get_ground_material("ruins", false)
 	var win_glow := ProceduralTextures.get_emissive_material(Color(1.0, 0.80, 0.38), 1.65)
 
-	# Carved stone foundation plinth
 	var found := MeshInstance3D.new(); var fb := BoxMesh.new(); fb.size = Vector3(width + 0.34, 0.56, 3.24)
 	found.mesh = fb; found.position.y = 0.28; found.material_override = stone_m; root.add_child(found)
 
-	# Plaster main house body
 	var body := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(width, height, 3.0)
 	body.mesh = bb; body.position.y = height * 0.5 + 0.35; body.material_override = wm; root.add_child(body)
 
-	# Timber corner pillars & horizontal cross-beams (medieval Tudor realism!)
 	for cx in [-width * 0.5, width * 0.5]:
 		var beam := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.24, height + 0.12, 3.16)
 		beam.mesh = bm; beam.position = Vector3(cx, height * 0.5 + 0.35, 0.0); beam.material_override = tm; root.add_child(beam)
@@ -28,7 +25,6 @@ static func add_cottage(parent: Node3D, pos: Vector3, wall_col: Color, roof_col:
 		var hbeam := MeshInstance3D.new(); var hbm := BoxMesh.new(); hbm.size = Vector3(width + 0.28, 0.18, 3.16)
 		hbeam.mesh = hbm; hbeam.position = Vector3(0.0, by, 0.0); hbeam.material_override = tm; root.add_child(hbeam)
 
-	# Pitched overhanging roof with dark fascia trim & ridge cap + stone chimney!
 	var roof := MeshInstance3D.new(); var pm := PrismMesh.new(); pm.size = Vector3(width + 1.55, 2.35, 3.95)
 	roof.mesh = pm; roof.position.y = height + 1.46; roof.material_override = rm; root.add_child(roof)
 
@@ -40,16 +36,13 @@ static func add_cottage(parent: Node3D, pos: Vector3, wall_col: Color, roof_col:
 	var chim_cap := MeshInstance3D.new(); var ccm := BoxMesh.new(); ccm.size = Vector3(0.96, 0.16, 0.96)
 	chim_cap.mesh = ccm; chim_cap.position = Vector3(-width * 0.28, height + 2.98, -0.55); chim_cap.material_override = stone_m; root.add_child(chim_cap)
 
-	# Recessed mullioned warm glowing windows with wooden frames, sills & shutters!
 	for wx in [-width * 0.31, width * 0.31]:
 		var wg := MeshInstance3D.new(); var wgm := BoxMesh.new(); wgm.size = Vector3(0.84, 0.96, 0.12)
 		wg.mesh = wgm; wg.position = Vector3(wx, height * 0.62 + 0.35, 1.50); wg.material_override = win_glow; root.add_child(wg)
-		# Mullion crossbars
 		var mv := MeshInstance3D.new(); var mvm := BoxMesh.new(); mvm.size = Vector3(0.08, 1.04, 0.18)
 		mv.mesh = mvm; mv.position = Vector3(wx, height * 0.62 + 0.35, 1.53); mv.material_override = tm; root.add_child(mv)
 		var mh := MeshInstance3D.new(); var mhm := BoxMesh.new(); mhm.size = Vector3(0.92, 0.08, 0.18)
 		mh.mesh = mhm; mh.position = Vector3(wx, height * 0.62 + 0.35, 1.53); mh.material_override = tm; root.add_child(mh)
-		# Window sill (exact bottom edge), top lintel & outer shutters!
 		var sill := MeshInstance3D.new(); var sm := BoxMesh.new(); sm.size = Vector3(1.14, 0.12, 0.32)
 		sill.mesh = sm; sill.position = Vector3(wx, height * 0.62 - 0.50 + 0.35, 1.58); sill.material_override = tm; root.add_child(sill)
 		var lintel := MeshInstance3D.new(); var lm := BoxMesh.new(); lm.size = Vector3(1.08, 0.11, 0.24)
@@ -73,9 +66,21 @@ static func add_tree(parent: Node3D, pos: Vector3, scale_v: float = 1.0, foliage
 	parent.add_child(root)
 
 
+static func add_dead_tree(parent: Node3D, pos: Vector3, scale_v: float = 1.0, z_off: float = -2.6) -> void:
+	# Gnarled leafless silhouette tree for Ashen Graveyard
+	var root := Node3D.new(); root.position = Vector3(pos.x, pos.y, z_off); root.scale = Vector3.ONE * scale_v
+	var mat := ProceduralTextures.get_simple_material(Color(0.20, 0.17, 0.22), 0.92)
+	var trunk := MeshInstance3D.new(); var tc := CylinderMesh.new(); tc.top_radius = 0.16; tc.bottom_radius = 0.42; tc.height = 3.8
+	trunk.mesh = tc; trunk.position.y = 1.9; trunk.rotation.z = 0.06; trunk.material_override = mat; root.add_child(trunk)
+	for b in [[-0.65, 3.2, 0.65, 2.2], [0.72, 3.4, -0.58, 2.0], [-0.35, 4.1, 0.28, 1.5], [0.42, 4.2, -0.35, 1.4]]:
+		var br := MeshInstance3D.new(); var bc := CylinderMesh.new(); bc.top_radius = 0.04; bc.bottom_radius = 0.12; bc.height = b[3]
+		br.mesh = bc; br.position = Vector3(b[0], b[1], 0.0); br.rotation.z = b[2]; br.material_override = mat; root.add_child(br)
+	parent.add_child(root)
+
+
 static func add_lantern(parent: Node3D, pos: Vector3, color: Color = Color(1.0, 0.80, 0.36), energy: float = 1.5, rng: float = 8.0) -> void:
 	var lt_node := ModelLoader.instantiate_glb("res://resources/models/prop_lantern.glb")
-	lt_node.position = Vector3(pos.x, 0.0, pos.z)
+	lt_node.position = Vector3(pos.x, pos.y, pos.z)
 	var mats := ModelLoader.make_unique_materials(lt_node)
 	if mats.size() >= 2:
 		mats[1].albedo_color = color
@@ -85,11 +90,30 @@ static func add_lantern(parent: Node3D, pos: Vector3, color: Color = Color(1.0, 
 	parent.add_child(lt_node)
 	if GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM:
 		var lt := OmniLight3D.new()
-		lt.position = Vector3(pos.x, 3.05, pos.z + 0.15)
+		lt.position = Vector3(pos.x, pos.y + 3.05, pos.z + 0.15)
 		lt.light_color = color
 		lt.light_energy = energy
 		lt.omni_range = rng
 		parent.add_child(lt)
+
+
+static func add_brazier(parent: Node3D, pos: Vector3, flame_col: Color = Color(1.0, 0.54, 0.16), energy: float = 2.2) -> void:
+	var root := Node3D.new(); root.position = Vector3(pos.x, pos.y, pos.z)
+	var iron := ProceduralTextures.get_simple_material(Color(0.20, 0.20, 0.24), 0.45, 0.78)
+	var ped := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.24; pm.bottom_radius = 0.36; pm.height = 1.25
+	ped.mesh = pm; ped.position.y = 0.62; ped.material_override = iron; root.add_child(ped)
+	var bowl := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.58; bm.bottom_radius = 0.26; bm.height = 0.36
+	bowl.mesh = bm; bowl.position.y = 1.38; bowl.material_override = iron; root.add_child(bowl)
+	var fl := MeshInstance3D.new(); var fm := CylinderMesh.new(); fm.top_radius = 0.04; fm.bottom_radius = 0.38; fm.height = 0.92; fm.radial_segments = 7
+	fl.mesh = fm; fl.position.y = 1.88; fl.material_override = ProceduralTextures.get_emissive_material(flame_col, 2.5)
+	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(fl)
+	var tw := fl.create_tween().set_loops()
+	tw.tween_property(fl, "scale", Vector3(1.12, 1.18, 1.12), 0.38).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(fl, "scale", Vector3(0.92, 0.88, 0.92), 0.36).set_trans(Tween.TRANS_SINE)
+	if GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM:
+		var lt := OmniLight3D.new(); lt.position = Vector3(0, 2.25, 0.35); lt.light_color = flame_col; lt.light_energy = energy; lt.omni_range = 10.5
+		root.add_child(lt)
+	parent.add_child(root)
 
 
 static func add_prop_model(parent: Node3D, glb_name: String, pos: Vector3, scale_v: Vector3 = Vector3.ONE, rot_y: float = 0.0) -> Node3D:
@@ -101,29 +125,78 @@ static func add_prop_model(parent: Node3D, glb_name: String, pos: Vector3, scale
 	return n
 
 
-static func add_stone_arch(parent: Node3D, pos: Vector3, col: Color = Color(0.36, 0.38, 0.36), width: float = 4.2, height: float = 4.6) -> void:
+static func add_stone_arch(parent: Node3D, pos: Vector3, _col: Color = Color(0.36, 0.38, 0.36), width: float = 4.2, height: float = 4.6, theme: String = "ruins") -> void:
 	var root := Node3D.new()
 	root.position = Vector3(pos.x, pos.y, -1.8)
-	var mat := ProceduralTextures.get_ground_material("ruins", false)
+	var mat := ProceduralTextures.get_ground_material(theme, false)
 	for sx in [-width * 0.5, width * 0.5]:
-		var p := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.82, height, 1.05)
+		var p := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.84, height, 1.06)
 		p.mesh = pb; p.position = Vector3(sx, height * 0.5, 0); p.material_override = mat; root.add_child(p)
-		var base := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1.12, 0.45, 1.32)
+		var base := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1.16, 0.45, 1.36)
 		base.mesh = bm; base.position = Vector3(sx, 0.22, 0); base.material_override = mat; root.add_child(base)
-	var top := MeshInstance3D.new(); var tb := BoxMesh.new(); tb.size = Vector3(width + 1.35, 0.85, 1.30)
+		var cap := MeshInstance3D.new(); var cpm := BoxMesh.new(); cpm.size = Vector3(1.08, 0.34, 1.28)
+		cap.mesh = cpm; cap.position = Vector3(sx, height - 0.14, 0); cap.material_override = mat; root.add_child(cap)
+	var top := MeshInstance3D.new(); var tb := BoxMesh.new(); tb.size = Vector3(width + 1.45, 0.85, 1.32)
 	top.mesh = tb; top.position = Vector3(0, height + 0.38, 0); top.material_override = mat; root.add_child(top)
-	var _unused := col
 	parent.add_child(root)
 
 
-static func add_crystal_cluster(parent: Node3D, pos: Vector3, color: Color = Color(0.35, 0.88, 1.0), z_off: float = -1.6) -> void:
+static func add_column(parent: Node3D, pos: Vector3, height: float = 5.4, theme: String = "ruins", broken: bool = false, z_off: float = -2.2) -> void:
 	var root := Node3D.new(); root.position = Vector3(pos.x, pos.y, z_off)
-	var mat := ProceduralTextures.get_emissive_material(color, 1.8, 0.90)
-	for cfg in [[0.0, 1.15, 0.0], [0.42, 0.72, -0.24], [-0.38, 0.85, 0.22]]:
-		var m := MeshInstance3D.new(); var cm := PrismMesh.new(); cm.size = Vector3(0.45, cfg[1] * 1.4, 0.45)
-		m.mesh = cm; m.position = Vector3(cfg[0], cfg[1] * 0.65, 0); m.rotation.z = cfg[2]
+	var mat := ProceduralTextures.get_ground_material(theme, false)
+	var base := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(1.25, 0.42, 1.25)
+	base.mesh = bb; base.position.y = 0.21; base.material_override = mat; root.add_child(base)
+	var col := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.42 if not broken else 0.38; cm.bottom_radius = 0.48; cm.height = height; cm.radial_segments = 12
+	col.mesh = cm; col.position.y = height * 0.5 + 0.35; col.material_override = mat; root.add_child(col)
+	if not broken:
+		var cap := MeshInstance3D.new(); var cb := BoxMesh.new(); cb.size = Vector3(1.32, 0.40, 1.32)
+		cap.mesh = cb; cap.position.y = height + 0.48; cap.material_override = mat; root.add_child(cap)
+	parent.add_child(root)
+
+
+static func add_banner(parent: Node3D, pos: Vector3, color: Color = Color(0.68, 0.14, 0.20), trim_col: Color = Color(0.92, 0.74, 0.28), z_off: float = -1.95) -> void:
+	var root := Node3D.new(); root.position = Vector3(pos.x, pos.y, z_off)
+	var rod := MeshInstance3D.new(); var rm := CylinderMesh.new(); rm.top_radius = 0.06; rm.bottom_radius = 0.06; rm.height = 1.65
+	rod.mesh = rm; rod.rotation.z = PI * 0.5; rod.position.y = 3.6; rod.material_override = ProceduralTextures.get_simple_material(trim_col, 0.3, 0.78); root.add_child(rod)
+	var cloth := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1.25, 2.75, 0.06)
+	cloth.mesh = bm; cloth.position.y = 2.2; cloth.material_override = ProceduralTextures.get_simple_material(color, 0.8); root.add_child(cloth)
+	var stripe := MeshInstance3D.new(); var sm := BoxMesh.new(); sm.size = Vector3(0.22, 2.45, 0.08)
+	stripe.mesh = sm; stripe.position.y = 2.25; stripe.material_override = ProceduralTextures.get_simple_material(trim_col, 0.4, 0.6); root.add_child(stripe)
+	parent.add_child(root)
+
+
+static func add_crystal_cluster(parent: Node3D, pos: Vector3, color: Color = Color(0.35, 0.88, 1.0), z_off: float = -1.6, scale_v: float = 1.0) -> void:
+	var root := Node3D.new(); root.position = Vector3(pos.x, pos.y, z_off); root.scale = Vector3.ONE * scale_v
+	var mat := ProceduralTextures.get_emissive_material(color, 1.9, 0.90)
+	for cfg in [[0.0, 1.55, 0.0, 0.32], [0.44, 1.02, -0.28, 0.24], [-0.42, 1.18, 0.25, 0.26], [0.18, 0.72, 0.14, 0.19]]:
+		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.02; cm.bottom_radius = cfg[3]; cm.height = cfg[1]; cm.radial_segments = 6
+		m.mesh = cm; m.position = Vector3(cfg[0], cfg[1] * 0.48, 0); m.rotation.z = cfg[2]
 		m.material_override = mat; root.add_child(m)
 	parent.add_child(root)
+
+
+static func add_icicles(parent: Node3D, pos: Vector3, span: float = 10.0, color: Color = Color(0.68, 0.94, 1.0)) -> void:
+	var mat := ProceduralTextures.get_emissive_material(color, 0.65, 0.85)
+	var rng := RandomNumberGenerator.new(); rng.seed = int(pos.x * 13 + pos.y * 7)
+	var x := pos.x - span * 0.5
+	while x <= pos.x + span * 0.5:
+		var h := rng.randf_range(0.75, 2.2)
+		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = rng.randf_range(0.18, 0.34); cm.bottom_radius = 0.02; cm.height = h; cm.radial_segments = 6
+		m.mesh = cm; m.position = Vector3(x, pos.y - h * 0.5, rng.randf_range(-1.6, -0.5))
+		m.material_override = mat; parent.add_child(m)
+		x += rng.randf_range(0.85, 1.65)
+
+
+static func add_stalactites(parent: Node3D, start_x: float, end_x: float, ceil_y: float = 9.2) -> void:
+	var mat := ProceduralTextures.get_ground_material("cave", false)
+	var rng := RandomNumberGenerator.new(); rng.seed = int(start_x * 19 + end_x * 5)
+	var x := start_x
+	while x <= end_x:
+		var h := rng.randf_range(1.6, 4.2)
+		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = rng.randf_range(0.65, 1.35); cm.bottom_radius = 0.08; cm.height = h; cm.radial_segments = 7
+		m.mesh = cm; m.position = Vector3(x, ceil_y - h * 0.5, rng.randf_range(-2.6, -0.8))
+		m.material_override = mat; parent.add_child(m)
+		x += rng.randf_range(2.6, 4.4)
 
 
 static func add_gravestone(parent: Node3D, pos: Vector3, z_off: float = -1.4) -> void:
@@ -134,6 +207,71 @@ static func add_gravestone(parent: Node3D, pos: Vector3, z_off: float = -1.4) ->
 	var top := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.38; cm.bottom_radius = 0.38; cm.height = 0.24
 	top.mesh = cm; top.position.y = 1.15; top.rotation.x = PI * 0.5; top.material_override = mat; root.add_child(top)
 	parent.add_child(root)
+
+
+static func add_fence_row(parent: Node3D, start_x: float, end_x: float, y_base: float = 0.0, z_off: float = -1.9) -> void:
+	var iron := ProceduralTextures.get_simple_material(Color(0.14, 0.14, 0.18), 0.5, 0.72)
+	var len_x := end_x - start_x
+	var rail := MeshInstance3D.new(); var rbm := BoxMesh.new(); rbm.size = Vector3(len_x, 0.10, 0.08)
+	rail.mesh = rbm; rail.position = Vector3((start_x + end_x) * 0.5, y_base + 1.18, z_off); rail.material_override = iron; parent.add_child(rail)
+	var rail2 := MeshInstance3D.new(); rail2.mesh = rbm; rail2.position = Vector3((start_x + end_x) * 0.5, y_base + 0.42, z_off); rail2.material_override = iron; parent.add_child(rail2)
+	var x := start_x
+	while x <= end_x:
+		var post := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.03; pm.bottom_radius = 0.04; pm.height = 1.68
+		post.mesh = pm; post.position = Vector3(x, y_base + 0.84, z_off); post.material_override = iron; parent.add_child(post)
+		x += 0.65
+
+
+static func add_mausoleum(parent: Node3D, pos: Vector3, z_off: float = -3.0) -> void:
+	var root := Node3D.new(); root.position = Vector3(pos.x, pos.y, z_off)
+	var st := ProceduralTextures.get_ground_material("graveyard", false)
+	var body := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(4.2, 3.6, 2.8)
+	body.mesh = bb; body.position.y = 1.8; body.material_override = st; root.add_child(body)
+	var roof := MeshInstance3D.new(); var pm := PrismMesh.new(); pm.size = Vector3(4.8, 1.85, 3.2)
+	roof.mesh = pm; roof.position.y = 4.52; roof.material_override = st; root.add_child(roof)
+	var door := MeshInstance3D.new(); var db := BoxMesh.new(); db.size = Vector3(1.3, 2.1, 0.25)
+	door.mesh = db; door.position = Vector3(0, 1.05, 1.42); door.material_override = ProceduralTextures.get_simple_material(Color(0.08, 0.06, 0.14)); root.add_child(door)
+	var glow := MeshInstance3D.new(); var gm := SphereMesh.new(); gm.radius = 0.22; gm.height = 0.44
+	glow.mesh = gm; glow.position = Vector3(0, 2.55, 1.48); glow.material_override = ProceduralTextures.get_emissive_material(Color(0.72, 0.48, 1.0), 2.2); root.add_child(glow)
+	parent.add_child(root)
+
+
+static func add_celestial_orb(parent: Node3D, pos: Vector3, radius: float, color: Color, ring_col: Color = Color(0, 0, 0, 0)) -> void:
+	var orb := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = radius; sm.height = radius * 2.0
+	orb.mesh = sm; orb.position = pos
+	orb.material_override = ProceduralTextures.get_emissive_material(color, 1.85)
+	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(orb)
+	if ring_col.a > 0.01:
+		var r := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = radius * 1.25; tm.outer_radius = radius * 1.42
+		r.mesh = tm; r.position = pos; r.rotation = Vector3(0.35, 0.0, 0.25)
+		r.material_override = ProceduralTextures.get_emissive_material(ring_col, 2.0, 0.78)
+		r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(r)
+
+
+static func add_astral_rings(parent: Node3D, center: Vector3) -> void:
+	for cfg in [[6.5, Color(0.95, 0.78, 0.34), 0.16, 18.0], [9.2, Color(0.68, 0.48, 1.0), -0.22, -26.0]]:
+		var r := MeshInstance3D.new()
+		var tm := TorusMesh.new(); tm.inner_radius = cfg[0] - 0.16; tm.outer_radius = cfg[0]
+		r.mesh = tm; r.position = center; r.rotation = Vector3(cfg[2], 0.0, 0.18)
+		r.material_override = ProceduralTextures.get_emissive_material(cfg[1], 1.7, 0.85)
+		r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(r)
+		var tw := r.create_tween().set_loops()
+		tw.tween_property(r, "rotation:z", TAU if cfg[3] > 0 else -TAU, absf(cfg[3])).as_relative()
+
+
+static func add_floating_monolith(parent: Node3D, pos: Vector3, height: float = 4.6, col: Color = Color(0.82, 0.56, 1.0)) -> void:
+	var root := Node3D.new(); root.position = pos
+	var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1.15, height, 1.15)
+	m.mesh = bm; m.material_override = ProceduralTextures.get_ground_material("sanctum", false); root.add_child(m)
+	var rune := MeshInstance3D.new(); var rm := BoxMesh.new(); rm.size = Vector3(0.24, height * 0.68, 1.24)
+	rune.mesh = rm; rune.material_override = ProceduralTextures.get_emissive_material(col, 2.2); root.add_child(rune)
+	parent.add_child(root)
+	var tw := root.create_tween().set_loops()
+	tw.tween_property(root, "position:y", pos.y + 0.65, 2.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(root, "position:y", pos.y - 0.35, 2.4).set_trans(Tween.TRANS_SINE)
 
 
 static func add_signpost(parent: Node3D, pos: Vector3, text_val: String) -> void:
@@ -150,20 +288,20 @@ static func add_signpost(parent: Node3D, pos: Vector3, text_val: String) -> void
 static func add_ambient_particles(parent: Node3D, center: Vector3, theme: String) -> void:
 	var cp := CPUParticles3D.new()
 	cp.position = center
-	cp.amount = int(round(42.0 * GraphicsManager.particles_multiplier()))
+	cp.amount = int(round(44.0 * GraphicsManager.particles_multiplier()))
 	cp.lifetime = 5.5
 	cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	cp.emission_box_extents = Vector3(26.0, 9.0, 6.0)
+	cp.emission_box_extents = Vector3(28.0, 9.5, 6.0)
 	var qm := QuadMesh.new(); qm.size = Vector2(0.28, 0.28)
 	cp.mesh = qm
 	var col := Color(1.0, 0.92, 0.56, 0.72)
 	var grav := Vector3(0.0, -0.18, 0.0)
 	match theme:
-		"snow", "ice_castle": col = Color(0.92, 0.97, 1.0, 0.78); grav = Vector3(-0.6, -2.0, 0.0)
-		"castle": col = Color(1.0, 0.52, 0.20, 0.82); grav = Vector3(0.2, 1.1, 0.0)
-		"cave": col = Color(0.45, 0.92, 1.0, 0.68); grav = Vector3(0.0, 0.16, 0.0)
-		"sanctum": col = Color(0.85, 0.58, 1.0, 0.78); grav = Vector3(0.0, 0.32, 0.0)
-		"graveyard": col = Color(0.72, 0.68, 0.96, 0.56); grav = Vector3(0.3, 0.14, 0.0)
+		"snow", "ice_castle": col = Color(0.92, 0.97, 1.0, 0.82); grav = Vector3(-0.7, -2.1, 0.0)
+		"castle": col = Color(1.0, 0.48, 0.18, 0.86); grav = Vector3(0.2, 1.25, 0.0)
+		"cave": col = Color(0.42, 0.94, 1.0, 0.72); grav = Vector3(0.0, 0.18, 0.0)
+		"sanctum": col = Color(0.86, 0.58, 1.0, 0.80); grav = Vector3(0.0, 0.34, 0.0)
+		"graveyard": col = Color(0.72, 0.66, 0.98, 0.62); grav = Vector3(0.32, 0.15, 0.0)
 		"interior": col = Color(1.0, 0.82, 0.44, 0.58); grav = Vector3(0.08, 0.24, 0.0)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = ProceduralTextures.get_glow_dot_texture()
@@ -175,8 +313,8 @@ static func add_ambient_particles(parent: Node3D, center: Vector3, theme: String
 	cp.material_override = mat
 	cp.gravity = grav
 	cp.initial_velocity_min = 0.15
-	cp.initial_velocity_max = 0.65
+	cp.initial_velocity_max = 0.68
 	cp.scale_amount_min = 0.45
-	cp.scale_amount_max = 1.25
+	cp.scale_amount_max = 1.28
 	cp.emitting = true
 	parent.add_child(cp)

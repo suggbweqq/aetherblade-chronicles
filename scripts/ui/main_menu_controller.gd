@@ -105,7 +105,7 @@ func _build_3d_backdrop() -> void:
 	_waystone_ring.material_override = ProceduralTextures.get_emissive_material(Color(0.38, 0.92, 1.0), 2.2)
 	world.add_child(_waystone_ring)
 
-	WorldDecor.add_lantern(world, Vector3(-0.75, 3.0, -1.4), Color(1.0, 0.78, 0.34), 2.2, 9.0)
+	WorldDecor.add_lantern(world, Vector3(-0.75, -0.12, -1.4), Color(1.0, 0.78, 0.34), 2.2, 9.0)
 	WorldDecor.add_tree(world, Vector3(-3.6, -0.2, 0), 1.35, Color(0.14, 0.36, 0.24), -4.8, true)
 	WorldDecor.add_tree(world, Vector3(6.8, -0.2, 0), 1.5, Color(0.14, 0.34, 0.24), -5.4, true)
 	WorldDecor.add_tree(world, Vector3(-1.4, -0.2, 0), 1.15, Color(0.12, 0.30, 0.22), -7.6, true)

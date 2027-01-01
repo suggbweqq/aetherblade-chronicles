@@ -1,6 +1,6 @@
 class_name CrackedWall
 extends StaticBody3D
-## Secret destructible wall broken by Cinder Bomb explosions.
+## Secret destructible masonry wall with glowing amber rune fissures (broken by Cinder Bomb).
 
 var wall_id: String = ""
 var vfx: VFXManager = null
@@ -21,14 +21,15 @@ func setup(p_id: String, p_size: Vector3, p_vfx: VFXManager) -> void:
 	var m := MeshInstance3D.new()
 	var bm := BoxMesh.new(); bm.size = p_size
 	m.mesh = bm
-	m.material_override = ProceduralTextures.get_simple_material(Color(0.52, 0.36, 0.28), 0.9)
+	m.material_override = ProceduralTextures.get_ground_material("cave", false)
 	add_child(m)
 
-	var crack := MeshInstance3D.new()
-	var cm := BoxMesh.new(); cm.size = Vector3(p_size.x + 0.08, p_size.y * 0.65, 0.18)
-	crack.mesh = cm
-	crack.material_override = ProceduralTextures.get_emissive_material(Color(1.0, 0.62, 0.28), 1.0)
-	add_child(crack)
+	var crack_mat := ProceduralTextures.get_emissive_material(Color(1.0, 0.56, 0.18), 2.2)
+	for cfg in [[0.0, 0.0, 0.18, p_size.y * 0.72], [-0.28, 0.35, -0.45, p_size.y * 0.42], [0.24, -0.42, 0.52, p_size.y * 0.38]]:
+		var cm := MeshInstance3D.new(); var cbm := BoxMesh.new(); cbm.size = Vector3(p_size.x + 0.10, cfg[3], 0.14)
+		cm.mesh = cbm; cm.position = Vector3(0, cfg[1], cfg[0]); cm.rotation.x = cfg[2]
+		cm.material_override = crack_mat
+		add_child(cm)
 
 
 func shatter() -> void:
@@ -39,7 +40,7 @@ func shatter() -> void:
 		GameState.broken_walls.append(wall_id)
 	AudioManager.play_sfx("bomb")
 	if vfx != null:
-		vfx.spawn_burst(global_position, Color(0.7, 0.5, 0.36), 16, 8.0, 16.0, 1.1)
+		vfx.spawn_burst(global_position, Color(1.0, 0.65, 0.25), 18, 8.8, 16.0, 1.2)
 	GameState.notify("Secret Passage Revealed!", Color(1.0, 0.86, 0.38))
 	SaveManager.save_game()
 	queue_free()

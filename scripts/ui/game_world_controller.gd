@@ -65,6 +65,27 @@ func _ready() -> void:
 	)
 
 	_load_zone(GameState.current_zone, GameState.current_spawn)
+	_register_web_preview_bridge()
+
+
+var _js_warp_cb: Variant = null
+
+func _register_web_preview_bridge() -> void:
+	# Strictly debug Web preview helper so automated visual QA can inspect all 11 zones & 3 bosses.
+	if OS.has_feature("web") and OS.is_debug_build():
+		_js_warp_cb = JavaScriptBridge.create_callback(func(args: Array) -> void:
+			if args.size() >= 1:
+				var zid := str(args[0])
+				var sid := str(args[1]) if args.size() >= 2 else ""
+				_load_zone(zid, sid)
+				if args.size() >= 4:
+					_player.global_position = Vector3(float(args[2]), float(args[3]), 0.0)
+					_player.velocity = Vector3.ZERO
+					_camera.snap_to_target()
+		)
+		var win: Variant = JavaScriptBridge.get_interface("window")
+		if win != null:
+			win.__warpZone = _js_warp_cb
 
 
 func _unhandled_input(event: InputEvent) -> void:

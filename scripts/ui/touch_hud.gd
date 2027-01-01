@@ -261,8 +261,8 @@ func _build_hud() -> void:
 	_touch_root = Control.new()
 	_touch_root.name = "TouchControlsRoot"
 	_touch_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_touch_root.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	add_child(_touch_root)
-	_touch_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_left_btn = TouchPadButton.new()
 	_left_btn.name = "BtnLeft"

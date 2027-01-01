@@ -113,17 +113,25 @@ static func add_portal(parent: Node3D, pos: Vector3, target_zone: String, target
 	a.add_child(col)
 
 	var arch := MeshInstance3D.new()
-	var tm := TorusMesh.new(); tm.inner_radius = 1.05; tm.outer_radius = 1.30
-	arch.mesh = tm; arch.position.y = 1.55
+	var tm := TorusMesh.new(); tm.inner_radius = 1.05; tm.outer_radius = 1.32
+	arch.mesh = tm; arch.position.y = 1.62
 	arch.rotation.x = PI * 0.5
 	arch.scale = Vector3(1.0, 1.25, 0.35)
-	arch.material_override = ProceduralTextures.get_emissive_material(Color(0.42, 0.88, 1.0), 2.1)
+	arch.material_override = ProceduralTextures.get_emissive_material(Color(0.42, 0.88, 1.0), 2.3)
 	a.add_child(arch)
+
+	# Carved stone pillars framing the dimensional gateway
+	var st_mat := ProceduralTextures.get_ground_material("ruins", false)
+	for sx in [-1.52, 1.52]:
+		var pil := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.46, 3.1, 0.62)
+		pil.mesh = pm; pil.position = Vector3(sx, 1.55, -0.15); pil.material_override = st_mat; a.add_child(pil)
+	var base := MeshInstance3D.new(); var bbm := BoxMesh.new(); bbm.size = Vector3(3.6, 0.22, 1.1)
+	base.mesh = bbm; base.position = Vector3(0, 0.11, -0.1); base.material_override = st_mat; a.add_child(base)
 
 	var core := MeshInstance3D.new()
 	var qm := CylinderMesh.new(); qm.top_radius = 1.02; qm.bottom_radius = 1.02; qm.height = 0.08
-	core.mesh = qm; core.position.y = 1.55; core.rotation.x = PI * 0.5; core.scale = Vector3(1.0, 1.0, 1.22)
-	core.material_override = ProceduralTextures.get_emissive_material(Color(0.28, 0.72, 1.0), 1.4, 0.38)
+	core.mesh = qm; core.position.y = 1.62; core.rotation.x = PI * 0.5; core.scale = Vector3(1.0, 1.0, 1.22)
+	core.material_override = ProceduralTextures.get_emissive_material(Color(0.28, 0.72, 1.0), 1.6, 0.42)
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	a.add_child(core)
 
@@ -217,9 +225,20 @@ static func add_spell_shrine(parent: Node3D, pos: Vector3, spell_id: String, vfx
 
 	var orb := MeshInstance3D.new()
 	var sm := SphereMesh.new(); sm.radius = 0.34; sm.height = 0.68
-	orb.mesh = sm; orb.position.y = 1.68
-	orb.material_override = ProceduralTextures.get_emissive_material(col_c, 2.5)
+	orb.mesh = sm; orb.position.y = 1.72
+	orb.material_override = ProceduralTextures.get_emissive_material(col_c, 2.6)
 	a.add_child(orb)
+
+	var sring := MeshInstance3D.new()
+	var stm := TorusMesh.new(); stm.inner_radius = 0.50; stm.outer_radius = 0.57
+	sring.mesh = stm; sring.position.y = 1.72; sring.rotation = Vector3(0.4, 0.0, 0.25)
+	sring.material_override = ProceduralTextures.get_emissive_material(col_c, 2.2)
+	a.add_child(sring)
+	var stw := sring.create_tween().set_loops()
+	stw.tween_property(sring, "rotation:y", TAU, 3.8).as_relative()
+	if GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM:
+		var slt := OmniLight3D.new(); slt.position = Vector3(0, 1.85, 0.45); slt.light_color = col_c; slt.light_energy = 1.8; slt.omni_range = 7.5
+		a.add_child(slt)
 
 	var lbl := Label3D.new()
 	lbl.text = str(s.get("name", spell_id))
@@ -342,9 +361,17 @@ static func add_locked_door_with_switch(parent: Node3D, door_pos: Vector3, switc
 	door.position = Vector3(door_pos.x, door_pos.y, 0.0)
 	var dcol := CollisionShape3D.new(); var dbs := BoxShape3D.new(); dbs.size = Vector3(0.9, 4.2, 2.2); dcol.shape = dbs
 	door.add_child(dcol)
-	var dm := MeshInstance3D.new(); var dbm := BoxMesh.new(); dbm.size = Vector3(0.9, 4.2, 2.2); dm.mesh = dbm
-	dm.material_override = ProceduralTextures.get_simple_material(Color(0.48, 0.34, 0.2), 0.5, 0.65)
-	door.add_child(dm)
+	# Heavy iron-barred portcullis gate
+	var iron_m := ProceduralTextures.get_simple_material(Color(0.22, 0.23, 0.28), 0.38, 0.82)
+	var st_m := ProceduralTextures.get_ground_material("ruins", false)
+	var lintel := MeshInstance3D.new(); var lbm := BoxMesh.new(); lbm.size = Vector3(1.18, 0.45, 2.55)
+	lintel.mesh = lbm; lintel.position.y = 2.0; lintel.material_override = st_m; door.add_child(lintel)
+	for bz in [-0.75, -0.25, 0.25, 0.75]:
+		var bar := MeshInstance3D.new(); var bcm := CylinderMesh.new(); bcm.top_radius = 0.09; bcm.bottom_radius = 0.09; bcm.height = 4.1
+		bar.mesh = bcm; bar.position = Vector3(0, 0, bz); bar.material_override = iron_m; door.add_child(bar)
+	for by in [-1.0, 0.0, 1.0]:
+		var cross := MeshInstance3D.new(); var cbm := BoxMesh.new(); cbm.size = Vector3(0.28, 0.16, 2.15)
+		cross.mesh = cbm; cross.position.y = by; cross.material_override = iron_m; door.add_child(cross)
 	parent.add_child(door)
 
 	var sw := Area3D.new()

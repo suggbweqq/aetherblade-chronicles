@@ -36,6 +36,7 @@ var _visual_root: Node3D
 var _body_mats: Array[StandardMaterial3D] = []
 var _flash_on: bool = false
 var _shield_mesh: MeshInstance3D
+var _boss_aura: MeshInstance3D
 var _hitbox: Hitbox3D
 
 
@@ -112,6 +113,17 @@ func _build_visuals() -> void:
 	_shield_mesh.material_override = ProceduralTextures.get_emissive_material(eye_col, 1.2, 0.28)
 	_shield_mesh.visible = false
 	add_child(_shield_mesh)
+
+	# Glowing boss rune halo ring underneath boss feet
+	_boss_aura = MeshInstance3D.new()
+	var am := TorusMesh.new(); am.inner_radius = 1.6; am.outer_radius = 1.92
+	_boss_aura.mesh = am; _boss_aura.position = Vector3(0, 0.14, 0)
+	_boss_aura.material_override = ProceduralTextures.get_emissive_material(eye_col, 2.0, 0.72)
+	_boss_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_boss_aura)
+	var btw := _boss_aura.create_tween().set_loops()
+	btw.tween_property(_boss_aura, "scale", Vector3(1.18, 1.0, 1.18), 1.1).set_trans(Tween.TRANS_SINE)
+	btw.tween_property(_boss_aura, "scale", Vector3(0.92, 1.0, 0.92), 1.1).set_trans(Tween.TRANS_SINE)
 
 
 func activate() -> void:
