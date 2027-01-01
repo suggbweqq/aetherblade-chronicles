@@ -364,8 +364,11 @@ static func add_locked_door_with_switch(parent: Node3D, door_pos: Vector3, switc
 	# Heavy iron-barred portcullis gate
 	var iron_m := ProceduralTextures.get_simple_material(Color(0.22, 0.23, 0.28), 0.38, 0.82)
 	var st_m := ProceduralTextures.get_ground_material("ruins", false)
-	var lintel := MeshInstance3D.new(); var lbm := BoxMesh.new(); lbm.size = Vector3(1.18, 0.45, 2.55)
-	lintel.mesh = lbm; lintel.position.y = 2.0; lintel.material_override = st_m; door.add_child(lintel)
+	var lintel := MeshInstance3D.new(); var lbm := BoxMesh.new(); lbm.size = Vector3(1.38, 0.50, 3.05)
+	lintel.mesh = lbm; lintel.position.y = 2.05; lintel.material_override = st_m; door.add_child(lintel)
+	for pz in [-1.30, 1.30]:
+		var pil := MeshInstance3D.new(); var pbm := BoxMesh.new(); pbm.size = Vector3(1.22, 4.3, 0.48)
+		pil.mesh = pbm; pil.position = Vector3(0, 0, pz); pil.material_override = st_m; door.add_child(pil)
 	for bz in [-0.75, -0.25, 0.25, 0.75]:
 		var bar := MeshInstance3D.new(); var bcm := CylinderMesh.new(); bcm.top_radius = 0.09; bcm.bottom_radius = 0.09; bcm.height = 4.1
 		bar.mesh = bcm; bar.position = Vector3(0, 0, bz); bar.material_override = iron_m; door.add_child(bar)

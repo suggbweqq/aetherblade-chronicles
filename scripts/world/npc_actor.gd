@@ -36,10 +36,15 @@ func setup(p_name: String, cloak_color: Color, p_lines: Array[String], cb: Calla
 		mats[0].albedo_color = cloak_color.lightened(0.18)
 	if mats.size() >= 3:
 		mats[2].albedo_color = cloak_color
+	# Guards (Warden Bran) wear armored shoulders without the wizard hat!
+	if npc_name.contains("Warden"):
+		var hat_node := npc_glb.find_child("NpcHat", true, false)
+		if hat_node is Node3D:
+			(hat_node as Node3D).visible = false
 
 	var name_lbl := Label3D.new()
 	name_lbl.text = npc_name
-	name_lbl.position = Vector3(0, 2.15, 0)
+	name_lbl.position = Vector3(0, 2.52, 0)
 	name_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	name_lbl.font_size = 28; name_lbl.outline_size = 7; name_lbl.pixel_size = 0.01
 	name_lbl.modulate = Color(1.0, 0.9, 0.56)
@@ -47,7 +52,7 @@ func setup(p_name: String, cloak_color: Color, p_lines: Array[String], cb: Calla
 
 	_bubble = Label3D.new()
 	_bubble.visible = false
-	_bubble.position = Vector3(0, 2.95, 0.4)
+	_bubble.position = Vector3(0, 3.35, 0.4)
 	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bubble.no_depth_test = true
 	_bubble.font_size = 26; _bubble.outline_size = 8; _bubble.pixel_size = 0.011

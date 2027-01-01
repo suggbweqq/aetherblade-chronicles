@@ -130,8 +130,8 @@
       "sky_bottom": "#94cbe8",
       "fog_color": "#6aa0c2",
       "fog_density": 0.012,
-      "sun_color": "#e3f2fd",
-      "sun_energy": 1.4,
+      "sun_color": "#d8ecff",
+      "sun_energy": 1.02,
       "ambient_color": "#89b7d6",
       "ambient_energy": 0.68,
       "theme": "snow"

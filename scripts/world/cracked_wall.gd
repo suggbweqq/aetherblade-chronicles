@@ -24,12 +24,15 @@ func setup(p_id: String, p_size: Vector3, p_vfx: VFXManager) -> void:
 	m.material_override = ProceduralTextures.get_ground_material("cave", false)
 	add_child(m)
 
-	var crack_mat := ProceduralTextures.get_emissive_material(Color(1.0, 0.56, 0.18), 2.2)
-	for cfg in [[0.0, 0.0, 0.18, p_size.y * 0.72], [-0.28, 0.35, -0.45, p_size.y * 0.42], [0.24, -0.42, 0.52, p_size.y * 0.38]]:
-		var cm := MeshInstance3D.new(); var cbm := BoxMesh.new(); cbm.size = Vector3(p_size.x + 0.10, cfg[3], 0.14)
-		cm.mesh = cbm; cm.position = Vector3(0, cfg[1], cfg[0]); cm.rotation.x = cfg[2]
-		cm.material_override = crack_mat
-		add_child(cm)
+	var crack_mat := ProceduralTextures.get_emissive_material(Color(1.0, 0.56, 0.16), 2.1)
+	# Visible jagged rune fissures across BOTH front (+Z) and side (-X) faces!
+	for cfg in [[0.0, 0.25, 0.22, p_size.y * 0.52], [-0.22, -0.35, -0.34, p_size.y * 0.40], [0.22, 0.0, 0.42, p_size.y * 0.34]]:
+		var side_c := MeshInstance3D.new(); var sbm := BoxMesh.new(); sbm.size = Vector3(p_size.x + 0.12, cfg[3], 0.12)
+		side_c.mesh = sbm; side_c.position = Vector3(0, cfg[1], cfg[0]); side_c.rotation.x = cfg[2]
+		side_c.material_override = crack_mat; add_child(side_c)
+		var front_c := MeshInstance3D.new(); var fbm := BoxMesh.new(); fbm.size = Vector3(0.12, cfg[3], p_size.z + 0.12)
+		front_c.mesh = fbm; front_c.position = Vector3(cfg[0], cfg[1], 0); front_c.rotation.z = cfg[2]
+		front_c.material_override = crack_mat; add_child(front_c)
 
 
 func shatter() -> void:

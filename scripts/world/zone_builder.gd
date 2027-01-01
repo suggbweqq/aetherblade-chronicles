@@ -201,14 +201,14 @@ static func _build_parallax(root: Node3D, theme: String, start_x: float, end_x: 
 		# Sculpted tapered mountain peaks (NO floating skyscraper boxes!)
 		var fr := rng.randf_range(6.5, 12.5); var fh := rng.randf_range(16.0, 29.0)
 		var peak := MeshInstance3D.new()
-		var cm := CylinderMesh.new(); cm.top_radius = 0.8; cm.bottom_radius = fr; cm.height = fh; cm.radial_segments = 6
+		var cm := CylinderMesh.new(); cm.top_radius = 0.22; cm.bottom_radius = fr; cm.height = fh; cm.radial_segments = 6
 		peak.mesh = cm; peak.position = Vector3(x, fh * 0.35 - 5.0, -25.0)
 		peak.material_override = f_mat; peak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(peak)
 
 		var mr := rng.randf_range(4.0, 7.2); var mh := rng.randf_range(8.5, 15.5)
 		var hill := MeshInstance3D.new()
-		var hm := CylinderMesh.new(); hm.top_radius = 1.4 if not use_pine else 0.6; hm.bottom_radius = mr; hm.height = mh; hm.radial_segments = 7
+		var hm := CylinderMesh.new(); hm.top_radius = 0.35; hm.bottom_radius = mr; hm.height = mh; hm.radial_segments = 7
 		hill.mesh = hm; hill.position = Vector3(x + rng.randf_range(-2.5, 2.5), mh * 0.28 - 4.0, -13.0)
 		hill.material_override = m_mat; hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(hill)
@@ -371,8 +371,8 @@ static func _build_whispering_caves(root: Node3D, theme: String, vfx: VFXManager
 	_add_block(root, Vector3(62, 4, 0), Vector3(3, 16, 5), theme, false)
 	# Underground stalactite ceiling & sculpted crystal formations!
 	WorldDecor.add_stalactites(root, -2.0, 60.0, 10.6)
-	for cx in [6, 15, 29, 44, 54]:
-		WorldDecor.add_crystal_cluster(root, Vector3(cx, 0.0 if cx != 29 else -1.5, 0), Color(0.32, 0.90, 1.0), -1.7, 1.15 if cx % 2 == 0 else 0.95)
+	for cx in [6, 17, 29, 44, 54]:
+		WorldDecor.add_crystal_cluster(root, Vector3(cx, 0.0 if cx != 29 else -1.5, 0), Color(0.30, 0.86, 1.0), -1.7, 1.12 if cx % 2 == 0 else 0.92)
 	WorldDecor.add_stone_arch(root, Vector3(12, 0.0, 0), Color(0.24, 0.34, 0.44), 5.6, 5.4, "cave")
 	WorldDecor.add_stone_arch(root, Vector3(51, 0.0, 0), Color(0.24, 0.34, 0.44), 5.2, 5.2, "cave")
 	WorldDecor.add_ambient_particles(root, Vector3(28, 5, 0), "cave")
@@ -429,7 +429,7 @@ static func _build_ashen_graveyard(root: Node3D, theme: String, vfx: VFXManager,
 	_add_block(root, Vector3(24, 3.6, 0), Vector3(5.0, 0.9, 3.6), theme)
 	_add_block(root, Vector3(-5.5, 4, 0), Vector3(3, 16, 5), theme, false)
 	_add_block(root, Vector3(64, 4, 0), Vector3(3, 16, 5), theme, false)
-	WorldDecor.add_celestial_orb(root, Vector3(32, 9.2, -22.0), 3.6, Color(0.84, 0.80, 1.0))
+	WorldDecor.add_celestial_orb(root, Vector3(32, 9.6, -22.0), 3.2, Color(0.76, 0.72, 0.94))
 	WorldDecor.add_fence_row(root, -2.0, 25.0, 0.0, -1.9)
 	WorldDecor.add_fence_row(root, 32.0, 45.0, 0.0, -1.9)
 	WorldDecor.add_mausoleum(root, Vector3(21, 0.0, 0), -3.2)
@@ -448,9 +448,9 @@ static func _build_ashen_graveyard(root: Node3D, theme: String, vfx: VFXManager,
 	WorldProps.add_portal(root, Vector3(-1.5, 0, 0), "sunken_ruins", "from_graveyard", "Sunken Ruins")
 	WorldProps.add_checkpoint(root, Vector3(4.0, 0, 0), "ashen_graveyard", "from_ruins", vfx)
 	WorldProps.add_spell_shrine(root, Vector3(14, 0, 0), "zephyr_grasp", vfx)
-	WorldProps.add_chest(root, Vector3(38, 0, 0), "chest_grave_plate", {"kind": "armor", "id": "steel_plate"}, vfx)
+	WorldProps.add_chest(root, Vector3(33.5, 0, 0), "chest_grave_plate", {"kind": "armor", "id": "steel_plate"}, vfx)
 	_spawn_enemy(root, "wisp_caster", Vector3(20, 2.8, 0), 1.3, vfx, proj, pick)
-	_spawn_enemy(root, "hollow_knight", Vector3(38, 0.3, 0), 1.0, vfx, proj, pick)
+	_spawn_enemy(root, "hollow_knight", Vector3(40.5, 0.3, 0), 1.0, vfx, proj, pick)
 	_spawn_enemy(root, "gloom_bat", Vector3(52, 3.6, 0), 1.4, vfx, proj, pick)
 	WorldProps.add_portal(root, Vector3(59.5, 0, 0), "frostpeak_pass", "from_graveyard", "Frostpeak Pass")
 	return {"min": Vector2(2.0, 2.0), "max": Vector2(56.0, 10.0)}
@@ -474,8 +474,8 @@ static func _build_frostpeak_pass(root: Node3D, theme: String, vfx: VFXManager, 
 
 	WorldProps.add_portal(root, Vector3(-1.5, 0, 0), "ashen_graveyard", "from_snow", "Ashen Graveyard")
 	WorldProps.add_checkpoint(root, Vector3(3.5, 0, 0), "frostpeak_pass", "from_graveyard", vfx)
-	WorldProps.add_chest(root, Vector3(28, 2.0, 0), "chest_frost_sword", {"kind": "weapon", "id": "frostfang"}, vfx)
-	_spawn_enemy(root, "horn_charger", Vector3(28, 2.3, 0), 1.45, vfx, proj, pick)
+	WorldProps.add_chest(root, Vector3(24.5, 2.0, 0), "chest_frost_sword", {"kind": "weapon", "id": "frostfang"}, vfx)
+	_spawn_enemy(root, "horn_charger", Vector3(31.0, 2.3, 0), 1.45, vfx, proj, pick)
 	_spawn_enemy(root, "hollow_knight", Vector3(46, 4.3, 0), 1.15, vfx, proj, pick)
 	_spawn_enemy(root, "wisp_caster", Vector3(52, 6.8, 0), 1.35, vfx, proj, pick)
 	WorldProps.add_portal(root, Vector3(58.5, 4.0, 0), "frost_citadel", "from_snow", "Frost Citadel")
@@ -512,7 +512,7 @@ static func _build_eclipse_keep(root: Node3D, theme: String, vfx: VFXManager, pr
 	_add_block(root, Vector3(46, -2, 0), Vector3(32, 4, 4.5), theme)
 	_add_block(root, Vector3(-5.5, 4, 0), Vector3(3, 18, 5), theme, false)
 	_add_block(root, Vector3(64, 4, 0), Vector3(3, 18, 5), theme, false)
-	WorldDecor.add_celestial_orb(root, Vector3(30, 9.6, -22.0), 3.8, Color(0.95, 0.24, 0.20), Color(1.0, 0.56, 0.24, 0.8))
+	WorldDecor.add_celestial_orb(root, Vector3(30, 9.6, -22.0), 3.6, Color(0.95, 0.28, 0.16), Color(1.0, 0.56, 0.22, 0.78), true)
 	for ax in [8, 22, 42, 56]:
 		WorldDecor.add_stone_arch(root, Vector3(ax, 0.0, 0), Color(0.32, 0.2, 0.24), 5.0, 5.8, "castle")
 	for bx in [14, 34, 49]:
@@ -542,12 +542,13 @@ static func _build_aether_sanctum(root: Node3D, theme: String, vfx: VFXManager, 
 	WorldDecor.add_astral_rings(root, Vector3(28, 5.2, -5.8))
 	for mx in [10, 20, 36, 46]:
 		WorldDecor.add_floating_monolith(root, Vector3(mx, 4.2 if mx % 20 == 0 else 6.0, -4.6), 4.8, Color(0.84, 0.56, 1.0))
-	for cx in [12, 26, 40]:
-		WorldDecor.add_crystal_cluster(root, Vector3(cx, 0.0, -1.6), Color(0.86, 0.56, 1.0), -1.6, 1.3)
+	for cx in [12, 29, 44]:
+		WorldDecor.add_crystal_cluster(root, Vector3(cx, 0.0, -1.7), Color(0.76, 0.44, 0.98), -1.7, 1.2)
 	WorldDecor.add_ambient_particles(root, Vector3(26, 6, 0), "sanctum")
 	WorldProps.add_phase_platform(root, Vector3(18, 3.4, 0), Vector3(6.5, 0.9, 3.6))
 	WorldProps.add_phase_platform(root, Vector3(34, 3.4, 0), Vector3(6.5, 0.9, 3.6))
-	_add_lamp(root, Vector3(26, 0.0, -1.4), Color(0.86, 0.58, 1.0), 2.8, 18.0)
+	_add_lamp(root, Vector3(17.5, 0.0, -1.4), Color(0.86, 0.58, 1.0), 2.5, 16.0)
+	_add_lamp(root, Vector3(37.5, 0.0, -1.4), Color(0.86, 0.58, 1.0), 2.5, 16.0)
 
 	WorldProps.add_portal(root, Vector3(-1.5, 0, 0), "eclipse_keep", "from_sanctum", "Eclipse Keep")
 	WorldProps.add_checkpoint(root, Vector3(3.5, 0, 0), "aether_sanctum", "from_keep", vfx)

@@ -225,9 +225,9 @@ func _make_btn(label: String, tint: Color) -> Button:
 func _build_settings_panel() -> void:
 	_settings_panel = PanelContainer.new()
 	_settings_panel.visible = false
-	_settings_panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	_settings_panel.offset_left = -430; _settings_panel.offset_right = -60
-	_settings_panel.offset_top = -175; _settings_panel.offset_bottom = 175
+	_settings_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_settings_panel.offset_left = -190; _settings_panel.offset_right = 190
+	_settings_panel.offset_top = -170; _settings_panel.offset_bottom = 170
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.06, 0.09, 0.16, 0.94)
 	sb.corner_radius_top_left = 14; sb.corner_radius_top_right = 14

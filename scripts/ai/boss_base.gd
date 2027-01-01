@@ -101,29 +101,47 @@ func _build_visuals() -> void:
 	_visual_root.add_child(model_inst)
 	_body_mats = ModelLoader.make_unique_materials(model_inst)
 
+	# Fierce glowing eyes tucked cleanly under brow (replaces giant chest ping-pong ball!)
+	var eye_y := 2.88 if boss_id != "eclipse_sovereign" else 3.12
+	var eye_mat := ProceduralTextures.get_emissive_material(eye_col, 2.2)
+	for ex in [-0.15, 0.15]:
+		var eye := MeshInstance3D.new()
+		var es := BoxMesh.new(); es.size = Vector3(0.16, 0.08, 0.08)
+		eye.mesh = es; eye.position = Vector3(ex, eye_y, 0.44)
+		eye.rotation.z = -0.22 if ex < 0.0 else 0.22
+		eye.material_override = eye_mat
+		_visual_root.add_child(eye)
+
+	# Recessed flat octagonal arcane rune crest on chest
 	var core := MeshInstance3D.new()
-	var cm := SphereMesh.new(); cm.radius = 0.28; cm.height = 0.56
-	core.mesh = cm; core.position = Vector3(0.0, 1.78, 0.68)
-	core.material_override = ProceduralTextures.get_emissive_material(eye_col, 2.5)
+	var cm := BoxMesh.new(); cm.size = Vector3(0.28, 0.28, 0.12)
+	core.mesh = cm; core.position = Vector3(0.0, 1.98 if boss_id != "eclipse_sovereign" else 2.22, 0.80)
+	core.rotation.z = PI * 0.25
+	core.material_override = ProceduralTextures.get_emissive_material(eye_col, 1.5)
 	_visual_root.add_child(core)
 
 	_shield_mesh = MeshInstance3D.new()
 	var sm := SphereMesh.new(); sm.radius = 2.05; sm.height = 4.1
 	_shield_mesh.mesh = sm; _shield_mesh.position = Vector3(0, 1.65, 0)
-	_shield_mesh.material_override = ProceduralTextures.get_emissive_material(eye_col, 1.2, 0.28)
+	_shield_mesh.material_override = ProceduralTextures.get_emissive_material(eye_col, 1.1, 0.24)
 	_shield_mesh.visible = false
 	add_child(_shield_mesh)
 
-	# Glowing boss rune halo ring underneath boss feet
+	# Subtle pulsing ground rune ring underneath boss feet
 	_boss_aura = MeshInstance3D.new()
-	var am := TorusMesh.new(); am.inner_radius = 1.6; am.outer_radius = 1.92
-	_boss_aura.mesh = am; _boss_aura.position = Vector3(0, 0.14, 0)
-	_boss_aura.material_override = ProceduralTextures.get_emissive_material(eye_col, 2.0, 0.72)
+	var am := TorusMesh.new(); am.inner_radius = 1.48; am.outer_radius = 1.68
+	_boss_aura.mesh = am; _boss_aura.position = Vector3(0, 0.08, 0)
+	_boss_aura.material_override = ProceduralTextures.get_emissive_material(eye_col, 1.35, 0.50)
 	_boss_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_boss_aura)
 	var btw := _boss_aura.create_tween().set_loops()
-	btw.tween_property(_boss_aura, "scale", Vector3(1.18, 1.0, 1.18), 1.1).set_trans(Tween.TRANS_SINE)
-	btw.tween_property(_boss_aura, "scale", Vector3(0.92, 1.0, 0.92), 1.1).set_trans(Tween.TRANS_SINE)
+	btw.tween_property(_boss_aura, "scale", Vector3(1.12, 1.0, 1.12), 1.2).set_trans(Tween.TRANS_SINE)
+	btw.tween_property(_boss_aura, "scale", Vector3(0.94, 1.0, 0.94), 1.2).set_trans(Tween.TRANS_SINE)
+
+
+func _exit_tree() -> void:
+	if active_fight and GameState != null:
+		GameState.boss_bar_changed.emit(false, "", 0.0, 1.0, 1)
 
 
 func activate() -> void:

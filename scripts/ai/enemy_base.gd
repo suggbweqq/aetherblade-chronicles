@@ -114,17 +114,21 @@ func _build_visuals() -> void:
 	if archetype == "hollow_knight":
 		model_inst.rotation.y = PI * 0.5
 	elif archetype == "gloom_bat":
-		model_inst.rotation.y = 0.25
+		model_inst.rotation.y = 0.0
 	_visual_root.add_child(model_inst)
 	_body_mats = ModelLoader.make_unique_materials(model_inst)
 
-	_eye_mat = ProceduralTextures.get_emissive_material(eye_col, 2.4)
-	for ez in [-0.11, 0.11]:
-		var eye := MeshInstance3D.new()
-		var es := SphereMesh.new(); es.radius = 0.06; es.height = 0.12
-		eye.mesh = es; eye.position = Vector3(eye_x, eye_y, ez)
-		eye.material_override = _eye_mat
-		_visual_root.add_child(eye)
+	_eye_mat = ProceduralTextures.get_emissive_material(eye_col, 2.0)
+	if archetype == "gloom_bat":
+		for ex in [-0.10, 0.10]:
+			var eye := MeshInstance3D.new(); var es := SphereMesh.new(); es.radius = 0.048; es.height = 0.096
+			eye.mesh = es; eye.position = Vector3(ex, 0.98, 0.25); eye.material_override = _eye_mat
+			_visual_root.add_child(eye)
+	else:
+		for ez in [-0.10, 0.10]:
+			var eye := MeshInstance3D.new(); var es := SphereMesh.new(); es.radius = 0.05; es.height = 0.10
+			eye.mesh = es; eye.position = Vector3(eye_x, eye_y, ez); eye.material_override = _eye_mat
+			_visual_root.add_child(eye)
 
 	# Floating minimal HP bar
 	var bar_bg := MeshInstance3D.new()

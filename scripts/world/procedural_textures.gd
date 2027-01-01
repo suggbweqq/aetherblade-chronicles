@@ -22,7 +22,7 @@ static func _theme_palette(theme: String) -> Dictionary:
 		"graveyard":
 			d["c1"] = Color(0.26, 0.24, 0.33); d["c2"] = Color(0.15, 0.13, 0.20); d["accent"] = Color(0.36, 0.38, 0.46); d["rough"] = 0.90; d["kind"] = "stone"
 		"snow":
-			d["c1"] = Color(0.42, 0.52, 0.64); d["c2"] = Color(0.27, 0.35, 0.46); d["accent"] = Color(0.90, 0.96, 1.0); d["rough"] = 0.62; d["kind"] = "stone"
+			d["c1"] = Color(0.42, 0.52, 0.64); d["c2"] = Color(0.27, 0.35, 0.46); d["accent"] = Color(0.74, 0.85, 0.94); d["rough"] = 0.68; d["kind"] = "stone"
 		"ice_castle":
 			d["c1"] = Color(0.24, 0.44, 0.64); d["c2"] = Color(0.14, 0.28, 0.44); d["accent"] = Color(0.76, 0.93, 1.0); d["rough"] = 0.28; d["metal"] = 0.28; d["kind"] = "stone"
 		"castle":

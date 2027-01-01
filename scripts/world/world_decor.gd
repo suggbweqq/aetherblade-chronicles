@@ -67,14 +67,20 @@ static func add_tree(parent: Node3D, pos: Vector3, scale_v: float = 1.0, foliage
 
 
 static func add_dead_tree(parent: Node3D, pos: Vector3, scale_v: float = 1.0, z_off: float = -2.6) -> void:
-	# Gnarled leafless silhouette tree for Ashen Graveyard
+	# Gnarled leafless silhouette tree with branches anchored DEEP inside the trunk!
 	var root := Node3D.new(); root.position = Vector3(pos.x, pos.y, z_off); root.scale = Vector3.ONE * scale_v
 	var mat := ProceduralTextures.get_simple_material(Color(0.20, 0.17, 0.22), 0.92)
-	var trunk := MeshInstance3D.new(); var tc := CylinderMesh.new(); tc.top_radius = 0.16; tc.bottom_radius = 0.42; tc.height = 3.8
-	trunk.mesh = tc; trunk.position.y = 1.9; trunk.rotation.z = 0.06; trunk.material_override = mat; root.add_child(trunk)
-	for b in [[-0.65, 3.2, 0.65, 2.2], [0.72, 3.4, -0.58, 2.0], [-0.35, 4.1, 0.28, 1.5], [0.42, 4.2, -0.35, 1.4]]:
-		var br := MeshInstance3D.new(); var bc := CylinderMesh.new(); bc.top_radius = 0.04; bc.bottom_radius = 0.12; bc.height = b[3]
-		br.mesh = bc; br.position = Vector3(b[0], b[1], 0.0); br.rotation.z = b[2]; br.material_override = mat; root.add_child(br)
+	var trunk := MeshInstance3D.new(); var tc := CylinderMesh.new(); tc.top_radius = 0.18; tc.bottom_radius = 0.44; tc.height = 4.0
+	trunk.mesh = tc; trunk.position.y = 2.0; trunk.material_override = mat; root.add_child(trunk)
+	# (attach_y, angle_z, length) — center computed directly from base on trunk axis so ZERO gaps!
+	for cfg in [[2.7, 0.72, 2.3], [2.9, -0.64, 2.1], [3.55, 0.36, 1.6], [3.6, -0.42, 1.5]]:
+		var attach_y: float = cfg[0]
+		var ang: float = cfg[1]
+		var ln: float = cfg[2]
+		var br := MeshInstance3D.new(); var bc := CylinderMesh.new(); bc.top_radius = 0.035; bc.bottom_radius = 0.13; bc.height = ln
+		br.mesh = bc
+		br.position = Vector3(-sin(ang) * ln * 0.46, attach_y + cos(ang) * ln * 0.46, 0.0)
+		br.rotation.z = ang; br.material_override = mat; root.add_child(br)
 	parent.add_child(root)
 
 
@@ -167,7 +173,7 @@ static func add_banner(parent: Node3D, pos: Vector3, color: Color = Color(0.68, 
 
 static func add_crystal_cluster(parent: Node3D, pos: Vector3, color: Color = Color(0.35, 0.88, 1.0), z_off: float = -1.6, scale_v: float = 1.0) -> void:
 	var root := Node3D.new(); root.position = Vector3(pos.x, pos.y, z_off); root.scale = Vector3.ONE * scale_v
-	var mat := ProceduralTextures.get_emissive_material(color, 1.9, 0.90)
+	var mat := ProceduralTextures.get_emissive_material(color, 1.15, 0.92)
 	for cfg in [[0.0, 1.55, 0.0, 0.32], [0.44, 1.02, -0.28, 0.24], [-0.42, 1.18, 0.25, 0.26], [0.18, 0.72, 0.14, 0.19]]:
 		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.02; cm.bottom_radius = cfg[3]; cm.height = cfg[1]; cm.radial_segments = 6
 		m.mesh = cm; m.position = Vector3(cfg[0], cfg[1] * 0.48, 0); m.rotation.z = cfg[2]
@@ -187,15 +193,20 @@ static func add_icicles(parent: Node3D, pos: Vector3, span: float = 10.0, color:
 		x += rng.randf_range(0.85, 1.65)
 
 
-static func add_stalactites(parent: Node3D, start_x: float, end_x: float, ceil_y: float = 9.2) -> void:
-	var mat := ProceduralTextures.get_ground_material("cave", false)
+static func add_stalactites(parent: Node3D, start_x: float, end_x: float, ceil_y: float = 10.6) -> void:
+	# Natural dark rocky ceiling slab + hanging jagged cave stalactites (NO floating brick cones!)
+	var rock_mat := ProceduralTextures.get_simple_material(Color(0.10, 0.14, 0.22), 0.94)
+	var span := (end_x - start_x) + 12.0
+	var roof := MeshInstance3D.new(); var rbm := BoxMesh.new(); rbm.size = Vector3(span, 3.6, 8.5)
+	roof.mesh = rbm; roof.position = Vector3((start_x + end_x) * 0.5, ceil_y + 1.4, -1.6)
+	roof.material_override = rock_mat; parent.add_child(roof)
 	var rng := RandomNumberGenerator.new(); rng.seed = int(start_x * 19 + end_x * 5)
 	var x := start_x
 	while x <= end_x:
-		var h := rng.randf_range(1.6, 4.2)
+		var h := rng.randf_range(1.6, 4.0)
 		var m := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = rng.randf_range(0.65, 1.35); cm.bottom_radius = 0.08; cm.height = h; cm.radial_segments = 7
 		m.mesh = cm; m.position = Vector3(x, ceil_y - h * 0.5, rng.randf_range(-2.6, -0.8))
-		m.material_override = mat; parent.add_child(m)
+		m.material_override = rock_mat; parent.add_child(m)
 		x += rng.randf_range(2.6, 4.4)
 
 
@@ -236,16 +247,22 @@ static func add_mausoleum(parent: Node3D, pos: Vector3, z_off: float = -3.0) -> 
 	parent.add_child(root)
 
 
-static func add_celestial_orb(parent: Node3D, pos: Vector3, radius: float, color: Color, ring_col: Color = Color(0, 0, 0, 0)) -> void:
+static func add_celestial_orb(parent: Node3D, pos: Vector3, radius: float, color: Color, ring_col: Color = Color(0, 0, 0, 0), is_eclipse: bool = false) -> void:
 	var orb := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = radius; sm.height = radius * 2.0
 	orb.mesh = sm; orb.position = pos
-	orb.material_override = ProceduralTextures.get_emissive_material(color, 1.85)
+	orb.material_override = ProceduralTextures.get_emissive_material(color, 1.05)
 	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(orb)
+	if is_eclipse:
+		var core := MeshInstance3D.new(); var cm := SphereMesh.new(); cm.radius = radius * 0.86; cm.height = radius * 1.72
+		core.mesh = cm; core.position = pos + Vector3(0.0, 0.0, radius * 0.36)
+		core.material_override = ProceduralTextures.get_simple_material(Color(0.04, 0.02, 0.06), 0.98)
+		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(core)
 	if ring_col.a > 0.01:
-		var r := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = radius * 1.25; tm.outer_radius = radius * 1.42
-		r.mesh = tm; r.position = pos; r.rotation = Vector3(0.35, 0.0, 0.25)
-		r.material_override = ProceduralTextures.get_emissive_material(ring_col, 2.0, 0.78)
+		var r := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = radius * 1.25; tm.outer_radius = radius * 1.38
+		r.mesh = tm; r.position = pos; r.rotation = Vector3(0.32, 0.0, 0.22)
+		r.material_override = ProceduralTextures.get_emissive_material(ring_col, 1.35, 0.72)
 		r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(r)
 

@@ -100,6 +100,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _load_zone(zone_id: String, spawn_id: String) -> void:
 	for c in _zone_root.get_children():
+		c.set_physics_process(false)
+		c.set_process(false)
 		c.queue_free()
 	for c in _proj_root.get_children():
 		c.queue_free()
