@@ -41,10 +41,10 @@ func setup(params: Dictionary) -> void:
 	caster = params.get("caster", null)
 	vfx = params.get("vfx", null)
 	_color = params.get("color", Color(0.31, 0.76, 0.97))
-	origin_pos = global_position
 
 
 func _ready() -> void:
+	origin_pos = global_position
 	collision_layer = 8 if from_player else 16
 	collision_mask = 1 | (4 if from_player else 2) | 32 # Ground + target + Interactables (cracked walls/anchors)
 	monitoring = true
@@ -83,6 +83,8 @@ func _physics_process(delta: float) -> void:
 	if _done:
 		return
 	_age += delta
+	if _age <= delta * 1.5 and origin_pos == Vector3.ZERO:
+		origin_pos = global_position
 	if _age >= lifetime:
 		if spell_type == "cinder_bomb":
 			_explode()
