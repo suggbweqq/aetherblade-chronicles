@@ -60,19 +60,23 @@ static func add_door_portal(parent: Node3D, pos: Vector3, target_zone: String, t
 	a.add_child(col)
 
 	var door := ModelLoader.instantiate_glb("res://resources/models/prop_door.glb")
-	door.position = Vector3(0, 0, -0.78)
+	door.position = Vector3(0, 0, -0.50)
 	door.scale = Vector3.ONE * 1.12
 	a.add_child(door)
 
-	# Warm sconce lantern glow beside the arched doorway
-	var sconce := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.14; sm.height = 0.28
-	sconce.mesh = sm; sconce.position = Vector3(1.12, 1.82, -0.58)
-	sconce.material_override = ProceduralTextures.get_emissive_material(Color(1.0, 0.78, 0.32), 2.2)
+	# Mounted wrought-iron wall sconce lantern beside the arched doorway (no floating orphan ball!)
+	var bracket := MeshInstance3D.new(); var bbm := BoxMesh.new(); bbm.size = Vector3(0.24, 0.06, 0.08)
+	bracket.mesh = bbm; bracket.position = Vector3(1.16, 1.90, -0.54)
+	bracket.material_override = ProceduralTextures.get_simple_material(Color(0.18, 0.19, 0.22), 0.4, 0.8)
+	a.add_child(bracket)
+	var sconce := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.13; sm.height = 0.26
+	sconce.mesh = sm; sconce.position = Vector3(1.25, 1.76, -0.50)
+	sconce.material_override = ProceduralTextures.get_emissive_material(Color(1.0, 0.80, 0.34), 2.4)
 	sconce.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	a.add_child(sconce)
 	if GraphicsManager.current_preset >= GraphicsManager.PRESET_MEDIUM:
 		var lt := OmniLight3D.new()
-		lt.position = Vector3(0.0, 2.0, -0.25)
+		lt.position = Vector3(0.0, 2.0, -0.20)
 		lt.light_color = Color(1.0, 0.78, 0.38)
 		lt.light_energy = 1.25
 		lt.omni_range = 5.2

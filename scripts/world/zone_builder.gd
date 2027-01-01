@@ -265,7 +265,7 @@ static func _build_hero_cottage(root: Node3D, theme: String, vfx: VFXManager) ->
 		root.add_child(fire_lt)
 	WorldDecor.add_ambient_particles(root, Vector3(3.0, 2.5, -0.4), "interior")
 
-	WorldDecor.add_signpost(root, Vector3(4.15, 0.0, 0), "East: Village")
+	WorldDecor.add_signpost(root, Vector3(5.35, 0.0, 0), "East: Village")
 	WorldProps.add_chest(root, Vector3(-2.6, 0.0, 0), "chest_cottage_gold", {"kind": "coins", "amount": 40}, vfx)
 	WorldProps.add_door_portal(root, Vector3(7.0, 0.0, 0), "sunvale_hamlet", "from_cottage", "Sunvale Hamlet")
 	if not GameState.world_flags.get("intro_shown", false):

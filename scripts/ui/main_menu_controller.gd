@@ -64,10 +64,10 @@ func _build_3d_backdrop() -> void:
 	warm_key.omni_range = 10.0
 	world.add_child(warm_key)
 
-	# Giant luminous moon high in the twilight sky
+	# Giant luminous moon high in the twilight sky (clean halo left-above Kael!)
 	var moon := MeshInstance3D.new()
 	var mm := SphereMesh.new(); mm.radius = 3.2; mm.height = 6.4
-	moon.mesh = mm; moon.position = Vector3(5.6, 5.2, -18.0)
+	moon.mesh = mm; moon.position = Vector3(2.8, 5.4, -18.5)
 	moon.material_override = ProceduralTextures.get_emissive_material(Color(0.84, 0.94, 1.0), 1.65)
 	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(moon)
@@ -92,15 +92,15 @@ func _build_3d_backdrop() -> void:
 	world.add_child(plinth)
 
 	# Flanking silhouetted stone arch, glowing Waystone, sculpted pine trees & warm lantern
-	WorldDecor.add_stone_arch(world, Vector3(1.85, 0.0, -1.6), Color(0.28, 0.34, 0.36), 5.6, 5.2)
+	WorldDecor.add_stone_arch(world, Vector3(1.85, 0.0, -1.6), Color(0.28, 0.34, 0.36), 7.2, 5.4)
 	var ws := ModelLoader.instantiate_glb("res://resources/models/prop_waystone.glb")
-	ws.position = Vector3(4.3, -0.1, -2.1)
-	ws.scale = Vector3.ONE * 1.15
+	ws.position = Vector3(3.75, -0.1, -1.9)
+	ws.scale = Vector3.ONE * 1.12
 	world.add_child(ws)
 
 	_waystone_ring = MeshInstance3D.new()
 	var tm := TorusMesh.new(); tm.inner_radius = 0.48; tm.outer_radius = 0.56
-	_waystone_ring.mesh = tm; _waystone_ring.position = Vector3(4.3, 1.85, -2.1)
+	_waystone_ring.mesh = tm; _waystone_ring.position = Vector3(3.75, 1.80, -1.9)
 	_waystone_ring.rotation = Vector3(0.25, 0.0, 0.22)
 	_waystone_ring.material_override = ProceduralTextures.get_emissive_material(Color(0.38, 0.92, 1.0), 2.2)
 	world.add_child(_waystone_ring)

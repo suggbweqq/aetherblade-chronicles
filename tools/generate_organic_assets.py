@@ -751,14 +751,14 @@ def build_all():
         {"name": "WaystoneCrystal", "builder": ws_crys, "png_bytes": cyan_tex, "metallic": 0.2, "roughness": 0.15, "emissive": (0.28, 0.85, 1.0)},
     ])
 
-    # 12. prop_lantern.glb — Wrought-iron post + scroll cap + caged warm amber glass lantern!
+    # 12. prop_lantern.glb — Wrought-iron post + OPEN cage (clear gap y=2.84..3.24!) + warm amber glass lantern!
     ln_iron = MeshBuilder()
-    ln_iron.add_lathe([(0.20, 0.0), (0.14, 0.16), (0.065, 0.32), (0.055, 2.65), (0.12, 2.75)], segs=10)
-    ln_iron.add_lathe([(0.26, 2.76), (0.22, 2.86), (0.24, 3.24), (0.34, 3.30), (0.06, 3.52), (0.02, 3.60)], segs=8)
+    ln_iron.add_lathe([(0.20, 0.0), (0.14, 0.16), (0.065, 0.32), (0.055, 2.72), (0.24, 2.82), (0.22, 2.86)], segs=10)
+    ln_iron.add_lathe([(0.34, 3.26), (0.28, 3.36), (0.10, 3.52), (0.03, 3.62)], segs=8)
     for ang in (0.0, math.pi*0.5, math.pi, math.pi*1.5):
-        ln_iron.add_tube_path([(math.cos(ang)*0.19, 2.82, math.sin(ang)*0.19), (math.cos(ang)*0.22, 3.26, math.sin(ang)*0.22)], [0.025, 0.025], 5)
+        ln_iron.add_tube_path([(math.cos(ang)*0.20, 2.82, math.sin(ang)*0.20), (math.cos(ang)*0.23, 3.28, math.sin(ang)*0.23)], [0.022, 0.022], 5)
     ln_glass = MeshBuilder()
-    ln_glass.add_lathe([(0.15, 2.84), (0.18, 3.04), (0.16, 3.24)], segs=8)
+    ln_glass.add_lathe([(0.15, 2.84), (0.18, 3.04), (0.16, 3.25)], segs=10)
     write_glb("prop_lantern.glb", [
         {"name": "LanternIron", "builder": ln_iron, "png_bytes": iron_tex, "metallic": 0.78, "roughness": 0.36},
         {"name": "LanternGlass", "builder": ln_glass, "png_bytes": amber_tex, "roughness": 0.2, "emissive": (1.0, 0.78, 0.34)},

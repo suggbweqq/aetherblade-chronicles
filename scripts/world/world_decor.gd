@@ -49,9 +49,11 @@ static func add_cottage(parent: Node3D, pos: Vector3, wall_col: Color, roof_col:
 		mv.mesh = mvm; mv.position = Vector3(wx, height * 0.62 + 0.35, 1.53); mv.material_override = tm; root.add_child(mv)
 		var mh := MeshInstance3D.new(); var mhm := BoxMesh.new(); mhm.size = Vector3(0.92, 0.08, 0.18)
 		mh.mesh = mhm; mh.position = Vector3(wx, height * 0.62 + 0.35, 1.53); mh.material_override = tm; root.add_child(mh)
-		# Window sill & outer frame
-		var sill := MeshInstance3D.new(); var sm := BoxMesh.new(); sm.size = Vector3(1.12, 0.12, 0.30)
-		sill.mesh = sm; sill.position = Vector3(wx, height * 0.62 - 0.16 + 0.35, 1.58); sill.material_override = tm; root.add_child(sill)
+		# Window sill (exact bottom edge), top lintel & outer shutters!
+		var sill := MeshInstance3D.new(); var sm := BoxMesh.new(); sm.size = Vector3(1.14, 0.12, 0.32)
+		sill.mesh = sm; sill.position = Vector3(wx, height * 0.62 - 0.50 + 0.35, 1.58); sill.material_override = tm; root.add_child(sill)
+		var lintel := MeshInstance3D.new(); var lm := BoxMesh.new(); lm.size = Vector3(1.08, 0.11, 0.24)
+		lintel.mesh = lm; lintel.position = Vector3(wx, height * 0.62 + 0.50 + 0.35, 1.56); lintel.material_override = tm; root.add_child(lintel)
 		for sx in [-0.52, 0.52]:
 			var shut := MeshInstance3D.new(); var shm := BoxMesh.new(); shm.size = Vector3(0.24, 1.00, 0.10)
 			shut.mesh = shm; shut.position = Vector3(wx + sx, height * 0.62 + 0.35, 1.54); shut.material_override = ProceduralTextures.get_simple_material(roof_col.darkened(0.22), 0.78); root.add_child(shut)
