@@ -107,16 +107,18 @@ static func add_npc(parent: Node3D, pos: Vector3, p_name: String, color: Color, 
 
 static func add_portal(parent: Node3D, pos: Vector3, target_zone: String, target_spawn: String, label_text: String) -> Area3D:
 	var a := Area3D.new()
+	a.add_to_group("zone_portal")
 	a.position = Vector3(pos.x, pos.y, 0.0)
 	a.collision_layer = 32; a.collision_mask = 2
 	var col := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(1.8, 3.2, 2.0); col.shape = bs; col.position.y = 1.5
 	a.add_child(col)
 
 	var arch := MeshInstance3D.new()
-	var tm := TorusMesh.new(); tm.inner_radius = 1.05; tm.outer_radius = 1.32
+	var tm := TorusMesh.new(); tm.inner_radius = 1.02; tm.outer_radius = 1.24
 	arch.mesh = tm; arch.position.y = 1.62
 	arch.rotation.x = PI * 0.5
-	arch.scale = Vector3(1.0, 1.25, 0.35)
+	# After rotation.x=PI/2, local Y -> world Z (depth), local Z -> world -Y (height)!
+	arch.scale = Vector3(1.0, 0.35, 1.24)
 	arch.material_override = ProceduralTextures.get_emissive_material(Color(0.42, 0.88, 1.0), 2.3)
 	a.add_child(arch)
 
@@ -146,6 +148,8 @@ static func add_portal(parent: Node3D, pos: Vector3, target_zone: String, target
 	var triggered := [false]
 	a.body_entered.connect(func(body: Node3D) -> void:
 		if triggered[0] or not body.is_in_group("player"):
+			return
+		if GameState.has_meta("portal_lock_until") and Time.get_ticks_msec() < int(GameState.get_meta("portal_lock_until")):
 			return
 		triggered[0] = true
 		AudioManager.play_sfx("phase")

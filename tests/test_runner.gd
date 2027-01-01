@@ -129,6 +129,20 @@ func _test_zones_build_cleanly() -> void:
 		_assert(info.has("bounds_min") and info.has("bounds_max"), "Zone '%s' returns camera bounds" % zid)
 		var sp := ZoneBuilder.get_spawn_pos(zid, "")
 		_assert(sp.z == 0.0, "Zone '%s' spawn is on Z=0 plane" % zid)
+		# Verify NO spawn point lies inside or too close to ANY zone portal (prevents back-portal ping-pong loop!)
+		var portals: Array[Node] = []
+		for ch in root.get_children():
+			if ch.is_in_group("zone_portal"):
+				portals.append(ch)
+		var spawns: Dictionary = info.get("spawns", {})
+		for sid in spawns.keys():
+			var spos: Vector3 = spawns[sid]
+			for pt in portals:
+				var ppos := (pt as Node3D).position
+				var dx := absf(spos.x - ppos.x)
+				var dy := absf(spos.y - ppos.y)
+				if dy < 3.0:
+					_assert(dx >= 2.8, "Zone '%s' spawn '%s' (x=%.1f) clear of portal (x=%.1f)" % [zid, sid, spos.x, ppos.x])
 		root.queue_free()
 	vfx.queue_free(); proj.queue_free(); pick.queue_free()
 

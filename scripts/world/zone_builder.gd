@@ -11,15 +11,15 @@ const ZONE_SPAWNS := {
 		"from_cottage": Vector3(4.0, 0.02, 0.0),
 		"from_elder": Vector3(15.0, 0.02, 0.0),
 		"from_healer": Vector3(26.0, 0.02, 0.0),
-		"from_caves": Vector3(54.0, 0.02, 0.0)
+		"from_caves": Vector3(51.5, 0.02, 0.0)
 	},
-	"whispering_caves": {"from_forest": Vector3(0.0, 0.02, 0.0), "from_ruins": Vector3(56.0, 0.02, 0.0)},
-	"sunken_ruins": {"from_caves": Vector3(0.0, 0.02, 0.0), "from_graveyard": Vector3(64.0, 0.02, 0.0)},
-	"ashen_graveyard": {"from_ruins": Vector3(0.0, 0.02, 0.0), "from_snow": Vector3(58.0, 0.02, 0.0)},
-	"frostpeak_pass": {"from_graveyard": Vector3(0.0, 0.02, 0.0), "from_citadel": Vector3(58.0, 4.02, 0.0)},
-	"frost_citadel": {"from_snow": Vector3(0.0, 0.02, 0.0), "from_keep": Vector3(62.0, 0.02, 0.0)},
-	"eclipse_keep": {"from_citadel": Vector3(0.0, 0.02, 0.0), "from_sanctum": Vector3(60.0, 0.02, 0.0)},
-	"aether_sanctum": {"from_keep": Vector3(0.0, 0.02, 0.0)},
+	"whispering_caves": {"from_forest": Vector3(2.0, 0.02, 0.0), "from_ruins": Vector3(54.0, 0.02, 0.0)},
+	"sunken_ruins": {"from_caves": Vector3(2.0, 0.02, 0.0), "from_graveyard": Vector3(60.5, 0.02, 0.0)},
+	"ashen_graveyard": {"from_ruins": Vector3(2.0, 0.02, 0.0), "from_snow": Vector3(55.5, 0.02, 0.0)},
+	"frostpeak_pass": {"from_graveyard": Vector3(2.0, 0.02, 0.0), "from_citadel": Vector3(54.5, 4.02, 0.0)},
+	"frost_citadel": {"from_snow": Vector3(2.0, 0.02, 0.0), "from_keep": Vector3(58.5, 0.02, 0.0)},
+	"eclipse_keep": {"from_citadel": Vector3(2.0, 0.02, 0.0), "from_sanctum": Vector3(56.5, 0.02, 0.0)},
+	"aether_sanctum": {"from_keep": Vector3(2.0, 0.02, 0.0)},
 }
 
 

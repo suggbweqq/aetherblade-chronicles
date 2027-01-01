@@ -99,7 +99,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _load_zone(zone_id: String, spawn_id: String) -> void:
+	# Immediately lock portals so spawn placement/broadphase & deferred queue_free can never ping-pong!
+	GameState.set_meta("portal_lock_until", Time.get_ticks_msec() + 900)
 	for c in _zone_root.get_children():
+		if c is Area3D:
+			(c as Area3D).monitoring = false
+			(c as Area3D).monitorable = false
+			(c as Area3D).collision_mask = 0
+			if c.is_in_group("zone_portal"):
+				c.remove_from_group("zone_portal")
 		c.set_physics_process(false)
 		c.set_process(false)
 		c.queue_free()
